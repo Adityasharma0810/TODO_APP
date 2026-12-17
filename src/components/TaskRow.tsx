@@ -167,7 +167,7 @@ export function TaskRow({
               {formatTime(task.dueTime)}
             </span>
           ) : null}
-          {task.reminderAt && !recurring ? (
+          {task.reminderAt ? (
             <span className="chip chip-warning" title="Reminder">
               <Icon name="bell" size={11} strokeWidth={2.3} />
               Reminder

@@ -128,7 +128,7 @@ fn run_session(app: &AppHandle) -> Result<Vec<String>, AppError> {
     steps.push("import-json".into());
 
     // Export to an external folder (flagged external).
-    let external_dir = root.join("..").join("smoke-external");
+    let external_dir = root.parent().ok_or_else(|| AppError::validation("Smoke root needs a parent"))?.join("smoke-external");
     let external = backup::export_tasks(
         app.clone(),
         "csv".into(),

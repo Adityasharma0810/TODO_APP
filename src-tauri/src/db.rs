@@ -11,7 +11,8 @@ pub struct Database {
     pub conn: Connection,
 }
 
-const TASK_COLUMNS: &str = "id, title, notes, category, priority, due_date, due_time, reminder_at, \
+const TASK_COLUMNS: &str =
+    "id, title, notes, category, priority, due_date, due_time, reminder_at, \
 recurrence_type, recurrence_days, recurrence_interval, recurrence_start, sort_order, created_at, \
 completed_at, is_sample";
 
@@ -112,6 +113,47 @@ fn hydrate_task(conn: &Connection, mut task: Task) -> Result<Task, AppError> {
     Ok(task)
 }
 
+/// Only today is visible in the widget. Avoid transferring unrelated rows,
+/// notes and years of unrelated completion history into the second webview.
+pub fn widget_tasks(conn: &Connection, today: &str) -> Result<Vec<Task>, AppError> {
+    let sql=format!("SELECT {TASK_COLUMNS} FROM tasks WHERE due_date=?1 OR recurrence_type!='none' ORDER BY sort_order,created_at");
+    let mut stmt = conn.prepare(&sql)?;
+    let mut completed = conn.prepare(
+        "SELECT completed_at FROM task_completions WHERE task_id=?1 AND occurrence_date=?2",
+    )?;
+    let mut out = vec![];
+    for task in stmt.query_map([today], map_task)? {
+        let mut t = task?;
+        t.notes.clear();
+        if t.recurrence.kind.is_recurring() {
+            if let Some(at) = completed
+                .query_row(params![t.id, today], |r| r.get(0))
+                .optional()?
+            {
+                t.completions.push(Completion {
+                    occurrence_date: today.to_string(),
+                    completed_at: at,
+                });
+            }
+        }
+        out.push(t);
+    }
+    Ok(out)
+}
+
+#[test]
+fn widget_filters_large_history() -> Result<(), AppError> {
+    let tmp = tempfile::tempdir()?;
+    let db = open_checked(&tmp.path().join("app.db"))?;
+    db.conn.execute_batch("INSERT INTO tasks(id,title,due_date,created_at) VALUES ('a','past','2026-01-01','now'),('b','today','2026-01-02','now');
+     INSERT INTO tasks(id,title,created_at,recurrence_type,recurrence_start) VALUES('c','habit','now','daily','2026-01-01');
+     INSERT INTO task_completions VALUES('c','2026-01-01','now'),('c','2026-01-02','now');")?;
+    let rows = widget_tasks(&db.conn, "2026-01-02")?;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.iter().map(|t| t.completions.len()).sum::<usize>(), 1);
+    Ok(())
+}
+
 pub fn list_tasks(conn: &Connection) -> Result<Vec<Task>, AppError> {
     let sql = format!("SELECT {TASK_COLUMNS} FROM tasks ORDER BY sort_order, created_at");
     let mut stmt = conn.prepare(&sql)?;
@@ -121,9 +163,32 @@ pub fn list_tasks(conn: &Connection) -> Result<Vec<Task>, AppError> {
         tasks.push(row?);
     }
     drop(stmt);
-    for task in &mut tasks {
-        task.subtasks = load_subtasks(conn, &task.id)?;
-        task.completions = load_completions(conn, &task.id)?;
+    let index: std::collections::HashMap<_, _> = tasks
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (t.id.clone(), i))
+        .collect();
+    let mut children = conn.prepare("SELECT task_id,id,title,completed,sort_order FROM subtasks ORDER BY task_id,sort_order,rowid")?;
+    let mut rows = children.query([])?;
+    while let Some(row) = rows.next()? {
+        if let Some(i) = index.get(&row.get::<_, String>(0)?) {
+            tasks[*i].subtasks.push(Subtask {
+                id: row.get(1)?,
+                title: row.get(2)?,
+                completed: row.get(3)?,
+                sort_order: row.get(4)?,
+            });
+        }
+    }
+    let mut history = conn.prepare("SELECT task_id,occurrence_date,completed_at FROM task_completions ORDER BY task_id,occurrence_date")?;
+    let mut rows = history.query([])?;
+    while let Some(row) = rows.next()? {
+        if let Some(i) = index.get(&row.get::<_, String>(0)?) {
+            tasks[*i].completions.push(Completion {
+                occurrence_date: row.get(1)?,
+                completed_at: row.get(2)?,
+            });
+        }
     }
     Ok(tasks)
 }
@@ -162,7 +227,11 @@ fn insert_subtasks(conn: &Connection, task_id: &str, subtasks: &[Subtask]) -> Re
     Ok(())
 }
 
-fn insert_completions(conn: &Connection, task_id: &str, completions: &[Completion]) -> Result<(), AppError> {
+fn insert_completions(
+    conn: &Connection,
+    task_id: &str,
+    completions: &[Completion],
+) -> Result<(), AppError> {
     let mut stmt = conn.prepare(
         "INSERT OR REPLACE INTO task_completions (task_id, occurrence_date, completed_at) VALUES (?1, ?2, ?3)",
     )?;
@@ -191,9 +260,18 @@ fn task_params(task: &Task) -> Vec<rusqlite::types::Value> {
         Value::Text(task.notes.clone()),
         Value::Text(task.category.clone()),
         Value::Text(task.priority.as_str().to_string()),
-        task.due_date.clone().map(Value::Text).unwrap_or(Value::Null),
-        task.due_time.clone().map(Value::Text).unwrap_or(Value::Null),
-        task.reminder_at.clone().map(Value::Text).unwrap_or(Value::Null),
+        task.due_date
+            .clone()
+            .map(Value::Text)
+            .unwrap_or(Value::Null),
+        task.due_time
+            .clone()
+            .map(Value::Text)
+            .unwrap_or(Value::Null),
+        task.reminder_at
+            .clone()
+            .map(Value::Text)
+            .unwrap_or(Value::Null),
         Value::Text(task.recurrence.kind.as_str().to_string()),
         Value::Text(days),
         Value::Integer(task.recurrence.interval.max(1) as i64),
@@ -205,7 +283,10 @@ fn task_params(task: &Task) -> Vec<rusqlite::types::Value> {
         Value::Integer(task.sort_order),
         Value::Text(task.created_at.clone()),
         Value::Text(task.updated_at_or_now()),
-        task.completed_at.clone().map(Value::Text).unwrap_or(Value::Null),
+        task.completed_at
+            .clone()
+            .map(Value::Text)
+            .unwrap_or(Value::Null),
         Value::Integer(if task.is_sample { 1 } else { 0 }),
     ]
 }
@@ -288,7 +369,10 @@ pub fn update_task(conn: &Connection, task: &Task) -> Result<(), AppError> {
         ],
     )?;
     if changed == 0 {
-        return Err(AppError::NotFound(format!("Task '{}' was not found.", task.id)));
+        return Err(AppError::NotFound(format!(
+            "Task '{}' was not found.",
+            task.id
+        )));
     }
     conn.execute("DELETE FROM subtasks WHERE task_id = ?1", params![task.id])?;
     insert_subtasks(conn, &task.id, &task.subtasks)?;
@@ -406,7 +490,11 @@ pub fn reorder_tasks(conn: &mut Connection, ids: &[String]) -> Result<(), AppErr
     Ok(())
 }
 
-pub fn bulk_move_tasks(conn: &mut Connection, ids: &[String], category: &str) -> Result<(), AppError> {
+pub fn bulk_move_tasks(
+    conn: &mut Connection,
+    ids: &[String],
+    category: &str,
+) -> Result<(), AppError> {
     let tx = conn.transaction()?;
     let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     for id in ids {
@@ -428,9 +516,11 @@ pub fn delete_sample_tasks(conn: &Connection) -> Result<usize, AppError> {
 }
 
 pub fn sample_count(conn: &Connection) -> Result<i64, AppError> {
-    let count: i64 = conn.query_row("SELECT COUNT(*) FROM tasks WHERE is_sample = 1", [], |row| {
-        row.get(0)
-    })?;
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM tasks WHERE is_sample = 1",
+        [],
+        |row| row.get(0),
+    )?;
     Ok(count)
 }
 
@@ -439,12 +529,24 @@ pub fn checkpoint(conn: &Connection) -> Result<(), AppError> {
     Ok(())
 }
 
+fn is_share(path: &str) -> bool {
+    let path = path.replace('/', "\\");
+    path.starts_with(r"\\?\UNC\") || (path.starts_with(r"\\") && !path.starts_with(r"\\?\"))
+}
+#[test]
+fn network_paths() {
+    assert!(is_share(r"\\server\share\db"));
+    assert!(is_share(r"\\?\UNC\server\share\db"));
+    assert!(!is_share(r"\\?\D:\local\db"));
+}
 fn configure_connection(conn: &Connection) -> Result<(), AppError> {
     conn.busy_timeout(Duration::from_secs(5))?;
     // temp_store=MEMORY keeps SQLite sort/temp files out of the system TEMP folder.
+    let remote = conn.path().is_some_and(is_share);
+    conn.pragma_update(None, "journal_mode", if remote { "DELETE" } else { "WAL" })?;
     conn.execute_batch(
-        "PRAGMA journal_mode = WAL;
-         PRAGMA synchronous = NORMAL;
+        "PRAGMA trusted_schema = OFF;
+         PRAGMA synchronous = FULL;
          PRAGMA foreign_keys = ON;
          PRAGMA temp_store = MEMORY;
          PRAGMA wal_autocheckpoint = 1000;",
@@ -460,8 +562,19 @@ pub fn integrity_check(conn: &Connection) -> Result<String, AppError> {
 /// Opens app.db, verifies its integrity, then applies additive migrations.
 pub fn open_checked(path: &Path) -> Result<Database, AppError> {
     let mut conn = Connection::open(path)?;
-    configure_connection(&conn)?;
-    let check = integrity_check(&conn)?;
+    let check_error = |e: AppError| match e {
+        AppError::Database(rusqlite::Error::SqliteFailure(ref code, _))
+            if matches!(
+                code.code,
+                rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt
+            ) =>
+        {
+            AppError::Corrupt(e.to_string())
+        }
+        other => other,
+    };
+    configure_connection(&conn).map_err(check_error)?;
+    let check = integrity_check(&conn).map_err(check_error)?;
     if check.to_lowercase() != "ok" {
         return Err(AppError::Corrupt(format!(
             "PRAGMA integrity_check reported: {check}"
@@ -477,6 +590,7 @@ pub fn open_read_only(path: &Path) -> Result<Connection, AppError> {
         path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY;")?;
     Ok(conn)
 }
 
@@ -522,12 +636,30 @@ mod tests {
         let db = open_checked(&temp.path().join("app.db")).expect("open");
         let task = sample_task("h1", "Daily walk", RecurrenceKind::Daily);
         insert_task(&db.conn, &task).expect("insert");
-        set_task_completion(&db.conn, "h1", Some("2026-03-01"), true, "2026-03-01T08:00:00Z")
-            .expect("complete day 1");
-        set_task_completion(&db.conn, "h1", Some("2026-03-02"), true, "2026-03-02T08:00:00Z")
-            .expect("complete day 2");
-        set_task_completion(&db.conn, "h1", Some("2026-03-01"), false, "2026-03-02T09:00:00Z")
-            .expect("uncomplete day 1");
+        set_task_completion(
+            &db.conn,
+            "h1",
+            Some("2026-03-01"),
+            true,
+            "2026-03-01T08:00:00Z",
+        )
+        .expect("complete day 1");
+        set_task_completion(
+            &db.conn,
+            "h1",
+            Some("2026-03-02"),
+            true,
+            "2026-03-02T08:00:00Z",
+        )
+        .expect("complete day 2");
+        set_task_completion(
+            &db.conn,
+            "h1",
+            Some("2026-03-01"),
+            false,
+            "2026-03-02T09:00:00Z",
+        )
+        .expect("uncomplete day 1");
         let updated = get_task(&db.conn, "h1").expect("get");
         assert_eq!(updated.completions.len(), 1);
         assert_eq!(updated.completions[0].occurrence_date, "2026-03-02");
@@ -546,8 +678,14 @@ mod tests {
             sort_order: 0,
         }];
         insert_task(&db.conn, &task).expect("insert");
-        set_task_completion(&db.conn, "h2", Some("2026-03-01"), true, "2026-03-01T08:00:00Z")
-            .expect("complete");
+        set_task_completion(
+            &db.conn,
+            "h2",
+            Some("2026-03-01"),
+            true,
+            "2026-03-01T08:00:00Z",
+        )
+        .expect("complete");
         let removed = delete_tasks(&mut db.conn, &["h2".into()]).expect("delete");
         assert_eq!(removed.len(), 1);
         assert!(list_tasks(&db.conn).expect("list").is_empty());
@@ -563,8 +701,14 @@ mod tests {
         let mut db = open_checked(&temp.path().join("app.db")).expect("open");
         let task = sample_task("t2", "Cascade", RecurrenceKind::Daily);
         insert_task(&db.conn, &task).expect("insert");
-        set_task_completion(&db.conn, "t2", Some("2026-03-01"), true, "2026-03-01T08:00:00Z")
-            .expect("complete");
+        set_task_completion(
+            &db.conn,
+            "t2",
+            Some("2026-03-01"),
+            true,
+            "2026-03-01T08:00:00Z",
+        )
+        .expect("complete");
         delete_tasks(&mut db.conn, &["t2".into()]).expect("delete");
         let subtasks: i64 = db
             .conn
@@ -577,4 +721,25 @@ mod tests {
         assert_eq!(subtasks, 0);
         assert_eq!(completions, 0);
     }
+}
+
+#[test]
+fn disk_full_and_read_only_preserve_integrity() -> Result<(), AppError> {
+    let tmp = tempfile::tempdir()?;
+    let path = tmp.path().join("app.db");
+    let db = open_checked(&path)?;
+    db.conn.execute_batch("PRAGMA max_page_count=1;")?;
+    let e = db
+        .conn
+        .execute(
+            "INSERT INTO tasks(id,title,created_at) VALUES('x',zeroblob(500000),'now')",
+            [],
+        )
+        .unwrap_err();
+    assert_eq!(e.sqlite_error_code(), Some(rusqlite::ErrorCode::DiskFull));
+    drop(db);
+    let ro = open_read_only(&path)?;
+    assert!(ro.execute("DELETE FROM tasks", []).is_err());
+    assert_eq!(integrity_check(&ro)?, "ok");
+    Ok(())
 }

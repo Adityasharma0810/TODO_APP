@@ -5,7 +5,7 @@ use thiserror::Error;
 /// It serializes as a plain message so the frontend can display it directly.
 #[derive(Debug, Error)]
 pub enum AppError {
-    #[error("Database error: {0}")]
+    #[error("{}", database_message(.0))]
     Database(#[from] rusqlite::Error),
     #[error("File system error: {0}")]
     Io(#[from] std::io::Error),
@@ -38,5 +38,19 @@ impl AppError {
 
     pub fn validation(message: impl Into<String>) -> Self {
         Self::Validation(message.into())
+    }
+}
+
+fn database_message(error: &rusqlite::Error) -> String {
+    use rusqlite::ErrorCode::*;
+    match error.sqlite_error_code() {
+        Some(DiskFull) => "The drive is full. Free some space and retry.".into(),
+        Some(ReadOnly | PermissionDenied) => {
+            "The folder is read-only. Check write access and retry.".into()
+        }
+        Some(SystemIoFailure | CannotOpen) => {
+            "Cannot access your data. Reconnect the drive and check folder permissions.".into()
+        }
+        _ => format!("Database error: {error}"),
     }
 }

@@ -216,7 +216,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }, msUntilNextMidnight());
     };
     schedule();
-    return () => window.clearTimeout(timer);
+    let day = todayISO();
+    const check = () => {
+      const next = todayISO();
+      if (next !== day) {
+        day = next;
+        setToday(next);
+        void refreshTasks();
+      }
+    };
+    const watch = window.setInterval(check, 30000);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(watch);
+      window.removeEventListener("focus", check);
+      window.clearTimeout(timer);
+    };
   }, [refreshTasks]);
 
   // Theme application (light default, optional dark, or follow system).

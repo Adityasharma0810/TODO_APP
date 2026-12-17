@@ -14,7 +14,10 @@
     "tauri:build": "tauri build",
     "icon": "tauri icon app-icon.png",
     "verify:guardrails": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-forbidden-apis.ps1",
-    "verify:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-portable.ps1"
+    "verify:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-portable.ps1",
+    "test:ui": "playwright test",
+    "test:e2e": "node scripts/webdriver.mjs",
+    "build:offline": "pwsh -NoProfile -File scripts/build-offline-bundle.ps1"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
@@ -24,7 +27,9 @@
     "recharts": "2.15.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "9.18.0",
+    "@playwright/test": "^1.66.0",
     "@tauri-apps/cli": "2.13.1",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",

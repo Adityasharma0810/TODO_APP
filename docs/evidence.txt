@@ -1,0 +1,820 @@
+Local verification transcripts. User profile paths are abbreviated. See REPORT.md for scope and build differences.
+
+----- host -----
+> [Environment]::OSVersion.Version, EditionID, Test-Path WindowsSandbox.exe, Get-Command gh
+OS 10.0.26300.0 CoreSingleLanguage
+Windows Sandbox available False
+GitHub CLI available False
+
+----- lint -----
+> npm run lint
+> daily-consistency-tracker@1.0.0 lint
+> eslint .
+
+lint exit 0
+
+----- test -----
+> cargo test --manifest-path src-tauri/Cargo.toml --locked
+Compiling daily-consistency-tracker v1.0.0 (D:\todo_app\src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.62s
+     Running unittests src\main.rs (src-tauri\target\debug\build\daily-consistency-tracker/e0bacc3976cb4b59\out\daily_consistency_tracker-e0bacc3976cb4b59.exe)
+
+running 98 tests
+test commands::backup::rejects_unsafe_paths ... ok
+test backup::tests::rejects_path_traversal_backup_names ... ok
+test db::network_paths ... ok
+test commands::tasks::undo_keeps_habit_history ... ok
+test legacy::tests::real_snapshot ... ignored, requires the previous version
+test paths::tests::inside_checks_are_case_insensitive_and_component_aware ... ok
+test analytics::tests::report_counts_recurring_and_one_off_schedules ... ok
+test paths::tests::inside_checks_resolve_parent_and_current_segments ... ok
+test analytics::tests::report_respects_selected_range_for_charts ... ok
+test paths::tests::parses_both_data_dir_forms ... ok
+test paths::tests::strips_data_dir_for_relaunch ... ok
+test recurrence::tests::daily_starts_on_start_date ... ok
+test recurrence::tests::dates_inclusive_is_calendar_based ... ok
+test recurrence::tests::every_n_days_counts_from_start ... ok
+test recurrence::tests::monthly_clamps_to_last_day_of_short_months ... ok
+test recurrence::tests::monthly_handles_leap_year ... ok
+test recurrence::tests::specific_days_use_sunday_zero ... ok
+test recurrence::tests::validation_defaults_start_to_today ... ok
+test recurrence::tests::validation_rejects_zero_interval ... ok
+test recurrence::tests::validation_requires_days_for_specific_weekdays ... ok
+test recurrence::tests::weekdays_skip_weekends ... ok
+test reminders::tests::autumn ... ok
+test reminders::tests::backwards ... ok
+test reminders::tests::boundary ... ok
+test reminders::tests::completed ... ok
+test reminders::tests::missed ... ok
+test reminders::tests::normal ... ok
+test reminders::tests::recurring ... ok
+test reminders::tests::restart ... ok
+test reminders::tests::resume ... ok
+test reminders::tests::snooze ... ok
+test reminders::tests::snooze_due ... ok
+test reminders::tests::spring ... ok
+test reminders::tests::stale ... ok
+test sample::tests::sample_completions_are_valid_occurrences ... ok
+test paths::tests::default_root_is_next_to_exe ... ok
+test backup::tests::corrupt_file_is_not_a_valid_backup ... ok
+test settings::tests::defaults_are_light_and_safe ... ok
+test sample::tests::sample_data_has_habits_history_and_future_tasks ... ok
+test settings::tests::normalize_clamps_out_of_range_sizes ... ok
+test settings::tests::patch_validates_and_clears_snap_corner ... ok
+test streak::tests::all_complete_days_build_current_and_longest_streak ... ok
+test streak::tests::any_one_task_threshold_only_needs_one_completion ... ok
+test streak::tests::dst_fall_back_day_is_25_hours_and_maps_to_next_calendar_date ... ok
+test streak::tests::dst_spring_forward_day_is_23_hours_and_maps_to_next_calendar_date ... ok
+test streak::tests::european_dst_transition_keeps_calendar_dates_contiguous ... ok
+test streak::tests::failed_today_after_yesterday_break_keeps_current_zero ... ok
+test streak::tests::fifty_percent_threshold_passes_half_complete_day ... ok
+test streak::tests::freeze_day_bridges_failure_without_breaking ... ok
+test streak::tests::freeze_exhaustion_breaks_streak ... ok
+test streak::tests::freezes_reset_at_the_start_of_each_month ... ok
+test streak::tests::frozen_day_does_not_extend_the_streak_count ... ok
+test streak::tests::frozen_or_neutral_days_alone_do_not_create_a_streak_start ... ok
+test streak::tests::future_records_are_ignored_for_streaks_and_evaluations ... ok
+test streak::tests::invalid_threshold_falls_back_to_one_hundred ... ok
+test streak::tests::longest_range_spans_neutral_gap_but_ends_on_last_passed_day ... ok
+test streak::tests::midnight_rollover_changes_the_local_date_and_streak_input ... ok
+test streak::tests::multiple_freezes_in_one_month_are_consumed_in_order ... ok
+test streak::tests::no_records_returns_zero_streaks_and_no_range ... ok
+test streak::tests::partial_day_breaks_streak_at_full_threshold ... ok
+test streak::tests::repeated_fall_back_hour_stays_on_the_same_local_date ... ok
+test streak::tests::seventy_five_percent_threshold_boundary ... ok
+test streak::tests::streak_evaluation_works_on_calendar_dates_across_dst_week ... ok
+test streak::tests::today_passed_extends_current_streak ... ok
+test streak::tests::today_pending_does_not_spend_a_monthly_freeze ... ok
+test streak::tests::today_pending_failure_does_not_break_current_streak ... ok
+test streak::tests::zero_task_day_never_consumes_a_freeze ... ok
+test streak::tests::zero_task_days_are_neutral_and_bridge_the_streak ... ok
+test streak::tests::zero_task_days_break_when_configured ... ok
+test transfer::tests::csv_roundtrip_handles_quotes_commas_and_newlines ... ok
+test transfer::tests::csv_roundtrip_preserves_recurring_completions ... ok
+test transfer::tests::csv_without_title_column_is_rejected ... ok
+test transfer::tests::formulas_are_text ... ok
+test transfer::tests::json_bundle_roundtrip_creates_new_ids_and_completions ... ok
+test transfer::tests::unterminated_quote_is_rejected ... ok
+test tray::tray_variants_keep_alpha ... ok
+test windows::tests::clamp_keeps_windows_on_screen_when_monitors_change ... ok
+test windows::tests::round_numbers_stay_finite_for_odd_scale_factors ... ok
+test windows::tests::saved_snap_corner_wins_on_restore ... ok
+test windows::tests::secondary_monitor_with_negative_origin_is_respected ... ok
+test windows::tests::snap_corner_places_window_in_every_work_area_corner ... ok
+test paths::tests::invalid_location_file_is_reported ... ok
+test paths::tests::priority_is_cli_then_env_then_file_then_default ... ok
+test windows::tests::snapping_pulls_edges_within_24px_only ... ok
+test windows::tests::widget_default_and_restore_positions_are_clamped ... ok
+test settings::tests::corrupt_settings_are_preserved_and_defaults_returned ... ok
+test settings::tests::save_and_load_roundtrip ... ok
+test paths::tests::atomic_write_replaces_existing_file ... ok
+test db::tests::migrations_are_idempotent_and_keep_data ... ok
+test db::disk_full_and_read_only_preserve_integrity ... ok
+test legacy::tests::malformed_and_repeat ... ok
+test db::widget_filters_large_history ... ok
+test db::tests::deleting_parent_cascades_to_children ... ok
+test db::tests::recurring_completions_are_stored_per_occurrence_date ... ok
+test db::tests::deleting_and_restoring_a_task_preserves_history_and_subtasks ... ok
+test backup::tests::only_fourteen_backups_are_kept ... ok
+test backup::tests::recurring_sample_task_is_untouched_by_backup ... ok
+test backup::tests::backup_is_verified_and_restorable_as_sqlite_file ... ok
+
+test result: ok. 97 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+----- real -----
+> cargo test --manifest-path src-tauri/Cargo.toml real_snapshot -- --ignored --nocapture
+Finished `test` profile [unoptimized + debuginfo] target(s) in 1.90s
+     Running unittests src\main.rs (src-tauri\target\debug\build\daily-consistency-tracker/e0bacc3976cb4b59\out\daily_consistency_tracker-e0bacc3976cb4b59.exe)
+
+running 1 test
+Report { path: "", tasks: 0, habits: 0, completions: 0, skipped: 0, added: 0, first: None, last: None } after streak=0 longest=0
+test legacy::tests::real_snapshot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.04s
+
+----- clippy -----
+> cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+Checking daily-consistency-tracker v1.0.0 (D:\todo_app\src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.42s
+
+----- guard -----
+> npm run verify:guardrails
+> daily-consistency-tracker@1.0.0 verify:guardrails
+> powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-forbidden-apis.ps1
+
+Checking forbidden APIs and portability guard rails...
+  [PASS] Rust: no AppData / path-resolver APIs (30 files scanned, 0 hit(s))
+  [PASS] Frontend: no browser storage (30 files scanned, 0 hit(s))
+  [PASS] Frontend: no runtime network calls (30 files scanned, 0 hit(s))
+  [PASS] Windows: every Rust-built window pins a data directory (builders=3, data_directory=3, env=True)
+  [PASS] tauri.conf.json: no declared windows, strict CSP, identifier/version/targets
+  [PASS] Dependencies: no autostart / window-state / log plugins
+  [PASS] paths.rs: bootstrap file 'data_location.json' and default folder 'DCT_Data'
+
+OK: all 7 guard-rail checks passed.
+
+----- ui-final -----
+> npm run test:ui
+> daily-consistency-tracker@1.0.0 test:ui
+> playwright test
+
+[WebServer] (node:46392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 23 tests using 1 worker
+
+(node:45452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\app.spec.mjs:17:2 › today (2.9s)
+  ok  2 tests\app.spec.mjs:17:2 › upcoming (1.9s)
+  ok  3 tests\app.spec.mjs:17:2 › overdue (1.7s)
+  ok  4 tests\app.spec.mjs:17:2 › all (1.7s)
+  ok  5 tests\app.spec.mjs:17:2 › completed (1.7s)
+  ok  6 tests\app.spec.mjs:17:2 › category/Work (1.7s)
+  ok  7 tests\app.spec.mjs:17:2 › analytics (5.3s)
+  ok  8 tests\app.spec.mjs:17:2 › settings (2.5s)
+  ok  9 tests\app.spec.mjs:17:2 › help (2.0s)
+  ok 10 tests\app.spec.mjs:17:2 › setup (1.9s)
+  ok 11 tests\app.spec.mjs:17:2 › missing (1.8s)
+  ok 12 tests\app.spec.mjs:17:2 › corrupt (1.9s)
+  ok 13 tests\app.spec.mjs:17:2 › widget (1.8s)
+  ok 14 tests\app.spec.mjs:17:2 › editor (2.3s)
+  ok 15 tests\app.spec.mjs:26:2 › layout 1 (1.2s)
+  ok 16 tests\app.spec.mjs:26:2 › layout 1.25 (1.2s)
+  ok 17 tests\app.spec.mjs:26:2 › layout 1.5 (1.1s)
+  ok 18 tests\app.spec.mjs:26:2 › layout 2 (1.2s)
+  ok 19 tests\app.spec.mjs:42:2 › mini widget 1 (907ms)
+  ok 20 tests\app.spec.mjs:42:2 › mini widget 1.25 (940ms)
+  ok 21 tests\app.spec.mjs:42:2 › mini widget 1.5 (943ms)
+  ok 22 tests\app.spec.mjs:42:2 › mini widget 2 (924ms)
+  ok 23 tests\app.spec.mjs:58:1 › midnight and missed timer after resume (951ms)
+
+  23 passed (45.1s)
+
+----- static -----
+> node scripts/verify-release.mjs
+Version 1.0.0 NSIS currentUser, static CSP, devtools and widget checks passed. ICO [
+  16,  24,  32, 48,
+  64, 128, 256
+]
+text 15.11
+text-muted 6.28
+text-faint 5.89
+accent 6.01
+success 5.69
+warning 6.02
+danger 6.19
+package.json 1.0.0 → 1.0.1
+package-lock.json 1.0.0 → 1.0.1
+src-tauri/tauri.conf.json 1.0.0 → 1.0.1
+src-tauri/Cargo.toml 1.0.0 → 1.0.1
+src-tauri/Cargo.lock 1.0.0 → 1.0.1
+src/Extras.tsx 1.0.0 → 1.0.1
+README.md 1.0.0 → 1.0.1
+scripts/check-forbidden-apis.ps1 1.0.0 → 1.0.1
+
+----- audit -----
+> npm audit --omit=dev
+found 0 vulnerabilities
+
+----- ci-audit -----
+> py scripts/audit.py
+unmaintained chrono
+unmaintained chrono-tz
+unmaintained zbus_names
+unmaintained zvariant
+unmaintained zvariant_derive
+exit 0
+
+----- actionlint -----
+> actionlint
+exit 0
+
+----- prod -----
+> npm run tauri build
+> daily-consistency-tracker@1.0.0 tauri
+> tauri build
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> daily-consistency-tracker@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v6.1.0 building for production...
+transforming...
+✓ 476 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:   0.29 kB
+dist/assets/index-BVrxqxKM.css   49.16 kB │ gzip:   9.93 kB
+dist/assets/index-ChYyHjOy.js   751.87 kB │ gzip: 212.97 kB
+✓ built in 2.81s
+   Compiling daily-consistency-tracker v1.0.0 (D:\todo_app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 3m 23s
+       Built application at: D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe
+        Info Patching D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe with bundle type information: nsis
+        Info Target: x64
+     Running makensis to produce D:\todo_app\src-tauri\target\release\bundle\nsis\Daily Consistency Tracker_1.0.0_x64-setup.exe
+    Finished 1 bundle at:
+        D:\todo_app\src-tauri\target\release\bundle\nsis\Daily Consistency Tracker_1.0.0_x64-setup.exe (2.12 MiB)
+
+----- bundle -----
+> npm run tauri bundle -- --bundles nsis
+> daily-consistency-tracker@1.0.0 tauri
+> tauri bundle --bundles nsis
+
+        Info Patching D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe with bundle type information: nsis
+        Info Target: x64
+     Running makensis to produce D:\todo_app\src-tauri\target\release\bundle\nsis\Daily Consistency Tracker_1.0.0_x64-setup.exe
+    Finished 1 bundle at:
+        D:\todo_app\src-tauri\target\release\bundle\nsis\Daily Consistency Tracker_1.0.0_x64-setup.exe (2.12 MiB)
+
+----- installer -----
+> pwsh scripts/verify-installer.ps1
+PASS generated NSIS script uses currentUser and disables the recursive application-data deletion branch before uninstall.
+
+----- offline -----
+> npm run build:offline -- -Cab .verify/runtime.cab
+> daily-consistency-tracker@1.0.0 build:offline
+> pwsh -NoProfile -File scripts/build-offline-bundle.ps1 -Cab .verify/runtime.cab
+
+----- portable -----
+> pwsh scripts/verify-portable.ps1 -CheckSetup
+Verifying portable build: D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe
+Workspace: E:\AI-Apps\AndroidStudioData\Temp\dct-verify-6af898c6
+
+Run 1: --data-dir (explicit data root, exe in its own folder)
+-> --data-dir smoke
+  [PASS] --data-dir smoke - process exit code 0
+  [PASS] --data-dir smoke - smoke session ok
+  [PASS] --data-dir - data root is the expected folder
+  [PASS] --data-dir - app.db exists in the data folder
+  [PASS] --data-dir - settings.json exists in the data folder
+  [PASS] --data-dir - webview/ exists in the data folder
+  [PASS] --data-dir - webview/ received app data
+  [PASS] --data-dir - backups/ exists in the data folder
+  [PASS] --data-dir - backups/ received app data
+  [PASS] --data-dir - exports/ exists in the data folder
+  [PASS] --data-dir - exports/ received app data
+  [PASS] --data-dir - logs/ exists in the data folder
+  [PASS] --data-dir - logs/ received app data
+  [PASS] --data-dir - WebView2 profile lives inside the data folder
+  [PASS] --data-dir - tmp/ is empty after exit
+  [PASS] --data-dir - at least one backup exists
+  [PASS] --data-dir - JSON/CSV exports were written to exports/
+  [PASS] --data-dir - report dataRoot matches
+  [PASS] --data-dir - nothing was created next to the executable
+  [PASS] --data-dir - no smoke-result.json leaked into the data folder
+
+Run 2: DCT_DATA_DIR (environment variable)
+-> DCT_DATA_DIR smoke
+  [PASS] DCT_DATA_DIR smoke - process exit code 0
+  [PASS] DCT_DATA_DIR smoke - smoke session ok
+  [PASS] DCT_DATA_DIR - data root is the expected folder
+  [PASS] DCT_DATA_DIR - app.db exists in the data folder
+  [PASS] DCT_DATA_DIR - settings.json exists in the data folder
+  [PASS] DCT_DATA_DIR - webview/ exists in the data folder
+  [PASS] DCT_DATA_DIR - webview/ received app data
+  [PASS] DCT_DATA_DIR - backups/ exists in the data folder
+  [PASS] DCT_DATA_DIR - backups/ received app data
+  [PASS] DCT_DATA_DIR - exports/ exists in the data folder
+  [PASS] DCT_DATA_DIR - exports/ received app data
+  [PASS] DCT_DATA_DIR - logs/ exists in the data folder
+  [PASS] DCT_DATA_DIR - logs/ received app data
+  [PASS] DCT_DATA_DIR - WebView2 profile lives inside the data folder
+  [PASS] DCT_DATA_DIR - tmp/ is empty after exit
+  [PASS] DCT_DATA_DIR - at least one backup exists
+  [PASS] DCT_DATA_DIR - JSON/CSV exports were written to exports/
+  [PASS] DCT_DATA_DIR - nothing was created next to the executable
+
+Run 3: zero-footprint mode (exe inside the data folder)
+-> zero-footprint smoke
+  [PASS] zero-footprint smoke - process exit code 0
+  [PASS] zero-footprint smoke - smoke session ok
+  [PASS] zero-footprint - data root is the expected folder
+  [PASS] zero-footprint - app.db exists in the data folder
+  [PASS] zero-footprint - settings.json exists in the data folder
+  [PASS] zero-footprint - webview/ exists in the data folder
+  [PASS] zero-footprint - webview/ received app data
+  [PASS] zero-footprint - backups/ exists in the data folder
+  [PASS] zero-footprint - backups/ received app data
+  [PASS] zero-footprint - exports/ exists in the data folder
+  [PASS] zero-footprint - exports/ received app data
+  [PASS] zero-footprint - logs/ exists in the data folder
+  [PASS] zero-footprint - logs/ received app data
+  [PASS] zero-footprint - WebView2 profile lives inside the data folder
+  [PASS] zero-footprint - tmp/ is empty after exit
+  [PASS] zero-footprint - at least one backup exists
+  [PASS] zero-footprint - JSON/CSV exports were written to exports/
+  [PASS] zero-footprint - no data_location.json bootstrap file was needed
+
+setup 1141 {
+  status: 'setup',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-gt7ZLI\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-gt7ZLI'
+}
+first
+Crash cleanup passed
+After setup [ 'data_location.json', 'tracker.exe' ]
+{
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-gt7ZLI मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-gt7ZLI\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-gt7ZLI',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+  [PASS] Setup crash recovery and setup folder inventory
+default 1117 {
+  status: 'setup',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-OQStKS\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-OQStKS'
+}
+first
+Crash cleanup passed
+After setup [ 'DCT_Data', 'tracker.exe' ]
+{
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-OQStKS\\DCT_Data',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-OQStKS\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-OQStKS',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+  [PASS] Setup crash recovery and default folder inventory
+Run 4: OS footprint snapshot
+  [PASS] no new AppData folders or HKCU\Software keys named after the app
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Roaming\com.dailyconsistency.tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Roaming\Daily Consistency Tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Roaming\daily-consistency-tracker
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Local\com.dailyconsistency.tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Local\Daily Consistency Tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Local\daily-consistency-tracker
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Local\com.dailyconsistency.tracker\EBWebView
+
+PORTABLE VERIFICATION PASSED: 63 checks.
+
+----- wd -----
+> node scripts/webdriver.mjs .verify/edge/msedgedriver.exe
+[ 'main', 'widget' ]
+PASS main → widget → main
+
+----- after -----
+> node scripts/screens.mjs after
+after 1399 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-00UktD मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-00UktD\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-00UktD',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+empty
+mini-empty
+widget
+mini
+unpinned
+opaque-snapped
+Live transparency PASS
+today
+editor
+daily
+weekdays
+days_of_week
+every_n_days
+monthly
+shortcuts
+Upcoming
+Overdue
+All tasks
+bulk
+undo
+Completed
+Analytics
+week
+sorted
+Analytics1
+Analytics2
+Analytics3
+Analytics4
+Settings
+Settings1
+Settings2
+Settings3
+Settings4
+Help
+category
+
+----- reminder -----
+> node scripts/screens.mjs reminder
+reminder 1014 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-rlehdW मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-rlehdW\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-rlehdW',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+alert
+Done synced
+
+----- polish -----
+> node scripts/screens.mjs polish
+polish 1020 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-FQJyPY मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-FQJyPY\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-FQJyPY',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+phrase
+milestone
+about
+Legacy 0 0 0
+
+----- stress -----
+> node scripts/screens.mjs stress
+database bytes 8216576
+stress 1356 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-g9h1af मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-g9h1af\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-g9h1af',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+Today visible ms 1757
+Analytics IPC ms 97
+Repeat analytics IPC ms 54
+Analytics view ms 657
+backup ms 156
+All tasks ms 114
+scroll frame ms 16.180000000074507
+search ms 36
+
+----- before -----
+> node scripts/screens.mjs before
+before 1000 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-EVEyYd मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-EVEyYd\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-EVEyYd',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+empty
+widget
+mini
+today
+editor
+shortcuts
+Upcoming
+Overdue
+All tasks
+Completed
+Analytics
+Analytics1
+Analytics2
+Analytics3
+Analytics4
+Settings
+Settings1
+Settings2
+Settings3
+Settings4
+category
+
+----- corrupt -----
+> node scripts/screens.mjs corrupt
+corrupt 1085 {
+  status: 'corrupt',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-ivoBDI मेरा डेटा ñ',
+  detail: 'The database failed its integrity check: Database error: file is not a database',
+  backups: []
+}
+screen
+
+----- missing -----
+> node scripts/screens.mjs missing
+missing 1131 {
+  status: 'missing',
+  configuredRoot: 'D:\\todo_app\\.verify\\ui-LDqIh9 मेरा डेटा ñ',
+  source: 'data_location.json',
+  reason: "The data folder 'D:\\todo_app\\.verify\\ui-LDqIh9 मेरा डेटा ñ' could not be found. If it is on a removable or network drive, reconnect the drive and choose Retry. Your data has not been changed.",
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-LDqIh9\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-LDqIh9'
+}
+screen
+
+----- write -----
+> node scripts/screens.mjs write
+write 2060 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-SFSsUf मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-SFSsUf\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-SFSsUf',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+write relaunch integrity ok sentinel retained, count 49
+
+----- backup -----
+> node scripts/screens.mjs backup
+backup 1436 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-dSZVfd मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-dSZVfd\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-dSZVfd',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+backup relaunch integrity ok sentinel retained, count 1
+
+----- move -----
+> node scripts/screens.mjs move
+move 1657 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-H4TNDK मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-H4TNDK\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-H4TNDK',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+move relaunch integrity ok sentinel retained, count 1
+
+----- restore -----
+> node scripts/screens.mjs restore
+restore 1464 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-odJTLs मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-odJTLs\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-odJTLs',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+restore relaunch integrity ok sentinel retained, count 1
+
+----- fixed -----
+> node scripts/screens.mjs fixed
+fixed 5860 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-RZT33N मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-RZT33N\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-RZT33N',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+D:\todo_app\.verify\fixed-159.0.4402.55\package\WebView2Runtime\msedgewebview2.exe
+
+----- long -----
+> node scripts/screens.mjs long
+long 1870 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-RVsDqU मेरा डेटा ñxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-RVsDqU\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-RVsDqU',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+Long data directory 213 PASS
+
+----- legacy-hash -----
+> node scripts/screens.mjs polish + compare Get-FileHash for three original files
+polish 1025 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-oOB1qs मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-oOB1qs\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-oOB1qs',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+phrase
+milestone
+about
+Legacy 0 0 0
+Legacy hashes identical for 3 files
+
+----- stress2 -----
+> node scripts/screens.mjs stress (repeat)
+database bytes 8216576
+stress 1531 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-RAxIxV मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-RAxIxV\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-RAxIxV',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+Today visible ms 1931
+Analytics IPC ms 144
+Repeat analytics IPC ms 53
+Analytics view ms 1052
+backup ms 175
+All tasks ms 146
+scroll frame ms 16.205000000074506
+search ms 29
+
+----- portable-first -----
+> pwsh scripts/verify-portable.ps1 -CheckSetup (before harness correction)
+Verifying portable build: D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe
+Workspace: E:\AI-Apps\AndroidStudioData\Temp\dct-verify-1e8d54e7
+
+Run 1: --data-dir (explicit data root, exe in its own folder)
+-> --data-dir smoke
+  [PASS] --data-dir smoke - process exit code 0
+  [PASS] --data-dir smoke - smoke session ok
+  [PASS] --data-dir - data root is the expected folder
+  [PASS] --data-dir - app.db exists in the data folder
+  [PASS] --data-dir - settings.json exists in the data folder
+  [PASS] --data-dir - webview/ exists in the data folder
+  [PASS] --data-dir - webview/ received app data
+  [PASS] --data-dir - backups/ exists in the data folder
+  [PASS] --data-dir - backups/ received app data
+  [PASS] --data-dir - exports/ exists in the data folder
+  [PASS] --data-dir - exports/ received app data
+  [PASS] --data-dir - logs/ exists in the data folder
+  [PASS] --data-dir - logs/ received app data
+  [PASS] --data-dir - WebView2 profile lives inside the data folder
+  [PASS] --data-dir - tmp/ is empty after exit
+  [PASS] --data-dir - at least one backup exists
+  [PASS] --data-dir - JSON/CSV exports were written to exports/
+  [PASS] --data-dir - report dataRoot matches
+  [PASS] --data-dir - nothing was created next to the executable
+  [PASS] --data-dir - no smoke-result.json leaked into the data folder
+
+Run 2: DCT_DATA_DIR (environment variable)
+-> DCT_DATA_DIR smoke
+  [PASS] DCT_DATA_DIR smoke - process exit code 0
+  [PASS] DCT_DATA_DIR smoke - smoke session ok
+  [PASS] DCT_DATA_DIR - data root is the expected folder
+  [PASS] DCT_DATA_DIR - app.db exists in the data folder
+  [PASS] DCT_DATA_DIR - settings.json exists in the data folder
+  [PASS] DCT_DATA_DIR - webview/ exists in the data folder
+  [PASS] DCT_DATA_DIR - webview/ received app data
+  [PASS] DCT_DATA_DIR - backups/ exists in the data folder
+  [PASS] DCT_DATA_DIR - backups/ received app data
+  [PASS] DCT_DATA_DIR - exports/ exists in the data folder
+  [PASS] DCT_DATA_DIR - exports/ received app data
+  [PASS] DCT_DATA_DIR - logs/ exists in the data folder
+  [PASS] DCT_DATA_DIR - logs/ received app data
+  [PASS] DCT_DATA_DIR - WebView2 profile lives inside the data folder
+  [PASS] DCT_DATA_DIR - tmp/ is empty after exit
+  [PASS] DCT_DATA_DIR - at least one backup exists
+  [PASS] DCT_DATA_DIR - JSON/CSV exports were written to exports/
+  [PASS] DCT_DATA_DIR - nothing was created next to the executable
+
+Run 3: zero-footprint mode (exe inside the data folder)
+-> zero-footprint smoke
+  [PASS] zero-footprint smoke - process exit code 0
+  [PASS] zero-footprint smoke - smoke session ok
+  [PASS] zero-footprint - data root is the expected folder
+  [PASS] zero-footprint - app.db exists in the data folder
+  [PASS] zero-footprint - settings.json exists in the data folder
+  [PASS] zero-footprint - webview/ exists in the data folder
+  [PASS] zero-footprint - webview/ received app data
+  [PASS] zero-footprint - backups/ exists in the data folder
+  [PASS] zero-footprint - backups/ received app data
+  [PASS] zero-footprint - exports/ exists in the data folder
+  [PASS] zero-footprint - exports/ received app data
+  [PASS] zero-footprint - logs/ exists in the data folder
+  [PASS] zero-footprint - logs/ received app data
+  [PASS] zero-footprint - WebView2 profile lives inside the data folder
+  [PASS] zero-footprint - tmp/ is empty after exit
+  [PASS] zero-footprint - at least one backup exists
+  [PASS] zero-footprint - JSON/CSV exports were written to exports/
+  [PASS] zero-footprint - no data_location.json bootstrap file was needed
+
+setup 858 {
+  status: 'setup',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-XXdXql\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-XXdXql'
+}
+first
+Crash cleanup passed
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at D:\todo_app\scripts\screens.mjs:173:13 {
+  log: []
+}
+
+Node.js v26.13.1
+  [FAIL] Setup crash recovery and setup folder inventory
+default 976 {
+  status: 'setup',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-SZYTjh\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-SZYTjh'
+}
+first
+Crash cleanup passed
+After setup [ 'DCT_Data', 'tracker.exe' ]
+{
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-SZYTjh\\DCT_Data',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-SZYTjh\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-SZYTjh',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+  [PASS] Setup crash recovery and default folder inventory
+Run 4: OS footprint snapshot
+  [PASS] no new AppData folders or HKCU\Software keys named after the app
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Roaming\com.dailyconsistency.tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Roaming\Daily Consistency Tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Roaming\daily-consistency-tracker
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Local\com.dailyconsistency.tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Local\Daily Consistency Tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Local\daily-consistency-tracker
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Local\com.dailyconsistency.tracker\EBWebView
+
+PORTABLE VERIFICATION FAILED: 1 of 63 check(s) failed.
+  - Setup crash recovery and setup folder inventory
+
+----- idle -----
+> pwsh scripts/idle.ps1 (earlier build)
+Algorithm       Hash                                                                   Path
+---------       ----                                                                   ----
+SHA256          13DC6C75A50EA1301DDAFF85F0686EFAEB5C6F8C56C20AFABB9172375B930989       D:\todo_app\.verify\idle-a8ec2d…
+
+
+Processes     : 8
+CPU           : 5.328125
+WorkingSetMiB : 434.8
+
+
+Processes     : 8
+CPU           : 11.96875
+WorkingSetMiB : 479.1
+
+Duration 600 seconds. Average system CPU percent 0.0692
+
+----- stress-before -----
+> node scripts/screens.mjs stress (earlier build)
+database bytes 8216576
+stress 1482 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-2la2ZB मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-2la2ZB\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-2la2ZB',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+Today visible ms 2056
+Analytics IPC ms 841
+backup ms 254
+All tasks ms 172
+scroll frame ms 16.334999999962747
+search ms 35
+
+----- artifacts -----
+> Compare Get-FileHash for release files with build outputs, inspect ZIP and verify embedded EXE
+PASS Daily Consistency Tracker_1.0.0_x64-setup.exe 2225653 bytes 3064c83207f2eda3f29069c10052fd871cc40e294d09643cc93fd40265412f5d
+PASS Daily-Consistency-Tracker-offline-x64.zip 440837743 bytes 862a0c73fad99dc0443aee3305630b62b3942bf6a509beefbbe93d9d3caad7e1
+PASS daily-consistency-tracker.exe 5417984 bytes 027490991c4109f9424cf37cdcdfcbe94fbf91d2d7c89a40caa039251e580103
+PASS ZIP daily-consistency-tracker.exe 5417984 bytes
+PASS ZIP WebView2Runtime/msedgewebview2.exe 4801392 bytes
+PASS ZIP README.txt 170 bytes

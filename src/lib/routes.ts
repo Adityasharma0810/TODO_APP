@@ -7,6 +7,7 @@ export type SimplePage =
   | "all"
   | "completed"
   | "analytics"
+  | "help"
   | "settings";
 
 export type Route = { page: SimplePage } | { page: "category"; name: string };
@@ -18,6 +19,7 @@ const SIMPLE_PAGES: SimplePage[] = [
   "all",
   "completed",
   "analytics",
+  "help",
   "settings",
 ];
 

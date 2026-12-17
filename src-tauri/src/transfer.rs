@@ -61,6 +61,11 @@ pub fn export_csv_to_path(
 }
 
 fn csv_escape(value: &str) -> String {
+    let protected;
+    let value = if value.trim_start().starts_with(['=', '+', '-', '@']) {
+        protected = format!("'{value}");
+        &protected
+    } else { value };
     let needs_quotes = value.contains(',')
         || value.contains('"')
         || value.contains('\n')
@@ -560,6 +565,11 @@ mod tests {
             is_sample: false,
             completions: Vec::new(),
         }
+    }
+
+    #[test]
+    fn formulas_are_text() {
+        for prefix in ["=", "+", "-", "@", "  ="] { assert!(csv_escape(&format!("{prefix}1")).starts_with('\'')); }
     }
 
     #[test]

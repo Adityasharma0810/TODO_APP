@@ -77,7 +77,7 @@ fn unique_backup_path(root: &Path) -> Result<PathBuf, AppError> {
 
 /// Validates that a file is a readable SQLite database containing the tracker tables.
 pub fn verify_backup(path: &Path) -> Result<(), AppError> {
-    if !path.is_file() {
+    if path.is_symlink() || !path.is_file() || path.metadata()?.len() > 1024 * 1024 * 1024 {
         return Err(AppError::validation("That backup file does not exist."));
     }
     let conn = crate::db::open_read_only(path)
@@ -102,6 +102,9 @@ pub fn verify_backup(path: &Path) -> Result<(), AppError> {
             "That file is not a Daily Consistency Tracker backup.",
         ));
     }
+    conn.prepare("SELECT id,title,due_date,due_time,reminder_at,recurrence_type,recurrence_start,completed_at FROM tasks")?;
+    conn.prepare("SELECT task_id,occurrence_date,completed_at FROM task_completions")?;
+    conn.prepare("SELECT task_id,title,completed FROM subtasks")?;
     Ok(())
 }
 
@@ -124,17 +127,20 @@ pub fn prune_backups(root: &Path) -> Result<usize, AppError> {
 /// Creates a timestamped, consistent SQLite backup using the online backup API.
 pub fn create_backup(conn: &Connection, root: &Path) -> Result<BackupInfo, AppError> {
     let path = unique_backup_path(root)?;
+    let pending = path.with_extension(format!("{}.pending", uuid::Uuid::new_v4()));
     let result = (|| -> Result<(), AppError> {
-        let mut destination = Connection::open(&path)?;
+        let mut destination = Connection::open(&pending)?;
         {
             let backup = Backup::new(conn, &mut destination)?;
-            backup.run_to_completion(64, Duration::from_millis(5), None)?;
+            backup.run_to_completion(512, Duration::from_millis(1), None)?;
         }
-        verify_backup(&path)?;
+        drop(destination);
+        verify_backup(&pending)?;
+        fs::rename(&pending, &path)?;
         Ok(())
     })();
     if let Err(error) = result {
-        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(&pending);
         return Err(error);
     }
     let _ = prune_backups(root);

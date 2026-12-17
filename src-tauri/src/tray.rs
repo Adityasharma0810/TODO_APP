@@ -26,25 +26,25 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), AppError> {
         .show_menu_on_left_click(false);
 
     if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
+        let dark =
+            app.get_webview_window("main").and_then(|w| w.theme().ok()) == Some(tauri::Theme::Dark);
+        builder = builder.icon(tray_icon(icon, dark));
     }
 
     builder
-        .on_menu_event(|app, event| {
-            match event.id().0.as_str() {
-                MENU_SHOW => windows::show_main_window(app),
-                MENU_WIDGET => {
-                    if let Err(error) = windows::toggle_widget(app) {
-                        logger::warn(format!("Tray: could not toggle widget: {error}"));
-                    }
+        .on_menu_event(|app, event| match event.id().0.as_str() {
+            MENU_SHOW => windows::show_main_window(app),
+            MENU_WIDGET => {
+                if let Err(error) = windows::toggle_widget(app) {
+                    logger::warn(format!("Tray: could not toggle widget: {error}"));
                 }
-                MENU_QUIT => {
-                    let state = app.state::<AppState>();
-                    state.quitting.store(true, Ordering::SeqCst);
-                    app.exit(0);
-                }
-                _ => {}
             }
+            MENU_QUIT => {
+                let state = app.state::<AppState>();
+                state.quitting.store(true, Ordering::SeqCst);
+                app.exit(0);
+            }
+            _ => {}
         })
         .on_tray_icon_event(|tray, event| {
             let app = tray.app_handle();
@@ -64,4 +64,27 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), AppError> {
         .build(app)?;
 
     Ok(())
+}
+
+fn tray_icon(icon: &tauri::image::Image<'_>, dark: bool) -> tauri::image::Image<'static> {
+    let mut pixels = icon.rgba().to_vec();
+    for p in pixels.as_chunks_mut::<4>().0 {
+        if p[2] > p[0].saturating_add(25) {
+            p[..3].copy_from_slice(if dark {
+                &[133, 117, 255]
+            } else {
+                &[70, 55, 207]
+            });
+        }
+    }
+    tauri::image::Image::new_owned(pixels, icon.width(), icon.height())
+}
+#[test]
+fn tray_variants_keep_alpha() {
+    let icon = tauri::image::Image::new(&[80, 70, 225, 128], 1, 1);
+    assert_ne!(
+        tray_icon(&icon, true).rgba(),
+        tray_icon(&icon, false).rgba()
+    );
+    assert_eq!(tray_icon(&icon, true).rgba()[3], 128);
 }

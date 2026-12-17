@@ -33,6 +33,7 @@
     ],
     "windows": {
       "nsis": {
+        "installerHooks": "protect-data.nsh",
         "installMode": "currentUser",
         "languages": ["English"],
         "displayLanguageSelector": false

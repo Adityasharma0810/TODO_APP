@@ -115,34 +115,25 @@ export function WidgetApp() {
   if (settings.widget.mini) {
     return (
       <div className="widget-mini">
-        <div className="widget-mini-card" data-tauri-drag-region title="Drag to move the widget">
-          <div className="widget-mini-flame">
-            <FlameIcon size={19} />
+        <div className={settings.widget.transparent ? "widget-mini-card translucent" : "widget-mini-card"} data-tauri-drag-region title="Drag to move the widget">
+          <div className="widget-mini-flame" aria-hidden="true">
+            <FlameIcon size={17} />
+            {progress !== null && (
+              <svg className="mini-progress" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="16" pathLength="100" fill="none"
+                  stroke={progress >= 1 ? "var(--success)" : "var(--accent)"}
+                  strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={progress * 100 + " 100"} />
+              </svg>
+            )}
           </div>
           <div className="widget-mini-info">
             <div className="widget-mini-streak">
-              {streak} day{streak === 1 ? "" : "s"}
+              {streak} {streak > 999 ? "d" : streak === 1 ? "day" : "days"}
             </div>
-            <div className="widget-mini-sub">
-              {scheduled > 0 ? `${doneCount}/${scheduled} today` : "Nothing due today"}
+            <div className="widget-mini-sub" aria-label={doneCount + " of " + scheduled + " tasks completed today"}>
+              {scheduled === 0 ? "None due" : scheduled > 99 ? Math.round(doneCount * 100 / scheduled) + "% done" : doneCount + "/" + scheduled + " done"}
             </div>
-          </div>
-          <div className="widget-mini-ring" aria-hidden="true">
-            <svg width="30" height="30" viewBox="0 0 30 30">
-              <circle cx="15" cy="15" r="12" fill="none" stroke="var(--border)" strokeWidth="3" />
-              <circle
-                cx="15"
-                cy="15"
-                r="12"
-                fill="none"
-                stroke={progress !== null && progress >= 1 ? "var(--success)" : "var(--accent)"}
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray={2 * Math.PI * 12}
-                strokeDashoffset={2 * Math.PI * 12 * (1 - (progress ?? 0))}
-              />
-            </svg>
-            <span>{progress === null ? "—" : `${Math.round(progress * 100)}`}</span>
           </div>
           <button
             type="button"
@@ -160,7 +151,7 @@ export function WidgetApp() {
 
   return (
     <div className="widget-shell">
-      <div className="widget-card">
+      <div className={settings.widget.transparent ? "widget-card translucent" : "widget-card"}>
         <div className="widget-header" data-tauri-drag-region>
           <span className="widget-grip" data-tauri-drag-region>
             <Icon name="grip" size={14} strokeWidth={2.4} />

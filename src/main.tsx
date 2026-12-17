@@ -1,3 +1,4 @@
+import { Alerts, Boundary } from "./Extras";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";
@@ -11,8 +12,8 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <AppProvider>
+    <Boundary>{(window as Window & {__TAURI_INTERNALS__?:{metadata:{currentWindow:{label:string}}}}).__TAURI_INTERNALS__?.metadata?.currentWindow?.label==="reminders" ? <Alerts/> : <AppProvider>
       <App />
-    </AppProvider>
+    </AppProvider>}</Boundary>
   </StrictMode>,
 );

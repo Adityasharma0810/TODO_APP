@@ -61,6 +61,7 @@ impl Default for WindowSettings {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    pub toast_seconds:u32,
     pub theme: String,
     pub sidebar_collapsed: bool,
     pub close_to_tray: bool,
@@ -81,6 +82,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            toast_seconds: 20,
             theme: "light".into(),
             sidebar_collapsed: false,
             close_to_tray: true,
@@ -99,6 +101,7 @@ impl Default for Settings {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct SettingsPatch {
+    pub toast_seconds:Option<u32>,
     pub theme: Option<String>,
     pub sidebar_collapsed: Option<bool>,
     pub close_to_tray: Option<bool>,
@@ -119,6 +122,7 @@ fn clean_coordinate(value: Option<f64>) -> Option<f64> {
 
 impl Settings {
     pub fn normalize(&mut self) {
+        self.toast_seconds=self.toast_seconds.clamp(5,120);
         self.theme = self.theme.trim().to_lowercase();
         if !matches!(self.theme.as_str(), "light" | "dark" | "system") {
             self.theme = "light".into();
@@ -160,6 +164,7 @@ impl Settings {
     }
 
     pub fn apply_patch(&mut self, patch: SettingsPatch) -> Result<(), AppError> {
+        if let Some(v)=patch.toast_seconds {self.toast_seconds=v.clamp(5,120);}
         if let Some(theme) = patch.theme {
             let theme = theme.trim().to_lowercase();
             if !matches!(theme.as_str(), "light" | "dark" | "system") {

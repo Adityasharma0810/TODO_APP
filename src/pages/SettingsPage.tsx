@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Legacy } from "../Extras";
+import { useCallback, useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { Icon } from "../components/icons";
 import { Banner, Segmented, Toggle } from "../components/ui";
@@ -52,16 +53,6 @@ export function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [migrating, setMigrating] = useState(false);
   const [freezeDraft, setFreezeDraft] = useState<string>("");
-  // Transparency is only applied when the widget window is created, so remember the
-  // value from app start to tell the user when a restart is needed.
-  const initialTransparentRef = useRef<boolean | null>(null);
-
-  useEffect(() => {
-    if (settings && initialTransparentRef.current === null) {
-      initialTransparentRef.current = settings.widget.transparent;
-    }
-  }, [settings]);
-
   const loadExtras = useCallback(async () => {
     setBackupsLoading(true);
     try {
@@ -131,7 +122,7 @@ export function SettingsPage() {
     }
     const confirmed = await askConfirm({
       title: "Move all data to this folder?",
-      message: `Everything in\n${root}\nwill be copied to\n${target}\nand verified with SHA-256 checksums before the app switches over.\n\nThe app will restart in the new folder. The old folder is kept until you decide whether to delete it.`,
+      message: (target.startsWith("\\\\") ? "Network share. DELETE journaling will be used. Open on only one computer at a time. " : "") + `Tracker data (excluding temporary files and browser cache) in\n${root}\nwill be copied to\n${target}\nand verified with SHA-256 checksums before the app switches over.\n\nThe app will restart in the new folder. The old folder is kept until you decide whether to delete it.`,
       confirmLabel: "Move and restart",
     });
     if (!confirmed) return;
@@ -378,6 +369,13 @@ export function SettingsPage() {
         </div>
       </div>
 
+      {root.startsWith("\\\\") && <p role="alert">Network share detected. DELETE journaling is active. Use only one computer at a time.</p>}
+      <Legacy/>
+      <label className="setting-row">Reminder duration
+        <select className="input" style={{width:150}} value={settings.toastSeconds} onChange={e=>void patch({toastSeconds:Number(e.target.value)},"duration")}>
+          {[5,10,20,30,60,120].map(n=><option key={n} value={n}>{n} seconds</option>)}
+        </select>
+      </label>
       {migrating ? (
         <Banner kind="info" icon="refresh" title="Moving your data folder">
           Your files were copied and verified. The app is restarting in the new folder — this window will
@@ -898,9 +896,7 @@ export function SettingsPage() {
               <div className="setting-text">
                 <div className="setting-title">Transparent rounded background</div>
                 <div className="setting-desc">
-                  Makes the area around the widget's rounded corners fully transparent. Windows only
-                  allows creating a window with this style, so the change takes effect the next time the
-                  app starts.
+                  Switch between a translucent and solid card immediately.
                 </div>
               </div>
               <div className="setting-control">
@@ -909,10 +905,7 @@ export function SettingsPage() {
                   checked={settings.widget.transparent}
                   onChange={(value) => void patch({ widgetTransparent: value }, "widget-transparent")}
                 />
-                {initialTransparentRef.current !== null &&
-                settings.widget.transparent !== initialTransparentRef.current ? (
-                  <span className="chip chip-warning">Restart to apply</span>
-                ) : null}
+
               </div>
             </div>
             <div className="setting-row">

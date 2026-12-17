@@ -20,12 +20,14 @@ pub fn update_settings(app: AppHandle, patch: SettingsPatch) -> Result<Settings,
     let (before, after) = {
         let mut inner = state.lock()?;
         let before = inner.settings.clone();
-        inner.settings.apply_patch(patch)?;
+        let mut after = before.clone();
+        after.apply_patch(patch)?;
         if paths::is_data_root_set() {
             let root = paths::data_root()?;
-            inner.settings.save(&root)?;
+            after.save(&root)?;
         }
-        (before, inner.settings.clone())
+        inner.settings = after.clone();
+        (before, after)
     };
     if let Err(error) = windows::apply_widget_settings_live(&app, &before, &after) {
         logger::warn(format!("Could not apply widget settings live: {error}"));

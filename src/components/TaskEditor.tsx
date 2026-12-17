@@ -81,7 +81,7 @@ export function TaskEditor({ open, task, initialDate, initialCategory, onClose }
       setPriority(task.priority);
       setDueDate(recurring ? "" : (task.dueDate ?? ""));
       setDueTime(task.dueTime ?? "");
-      setReminder(isoToLocalInput(task.reminderAt));
+      setReminder(task.reminderAt?.startsWith("offset:") ? task.reminderAt : isoToLocalInput(task.reminderAt));
       setKind(task.recurrence.kind);
       setDays([...task.recurrence.days]);
       setIntervalValue(Math.max(1, task.recurrence.interval));
@@ -173,7 +173,7 @@ export function TaskEditor({ open, task, initialDate, initialCategory, onClose }
       priority,
       dueDate: recurring ? null : dueDate || null,
       dueTime: dueTime || null,
-      reminderAt: recurring ? null : localInputToISO(reminder),
+      reminderAt: reminder.startsWith("offset:") ? reminder : recurring ? null : localInputToISO(reminder),
       recurrence: {
         kind,
         days: kind === "days_of_week" ? [...days].sort((a, b) => a - b) : [],
@@ -362,12 +362,17 @@ export function TaskEditor({ open, task, initialDate, initialCategory, onClose }
               className="input"
               value={dueTime}
               onChange={(event) => setDueTime(event.target.value)}
-              disabled={recurring}
-              title={recurring ? "Habits don't use a due time" : undefined}
             />
           </div>
         </div>
-        {!recurring ? (
+        <label className="field">Remind me
+          <select className="input" value={reminder.startsWith("offset:") ? reminder : ""} onChange={e=>setReminder(e.target.value)}>
+            <option value="">No offset</option>
+            {[0,5,15,30,60,1440].map(n=><option key={n} value={"offset:"+n}>{n ? n+" minutes before" : "At due time"}</option>)}
+          </select>
+          <span className="field-hint">Set a time above. Keep the tracker running or in the tray for alerts.</span>
+        </label>
+        {!recurring && !reminder.startsWith("offset:") ? (
           <div className="field">
             <label className="field-label" htmlFor="editor-reminder">
               Reminder <span style={{ fontWeight: 400, color: "var(--text-faint)" }}>(optional)</span>
@@ -392,8 +397,7 @@ export function TaskEditor({ open, task, initialDate, initialCategory, onClose }
               ) : null}
             </div>
             <span className="field-hint">
-              Reminders are stored with the task and shown in the list. They do not trigger system
-              notifications.
+              Choose a specific alert time instead of a due-time offset.
             </span>
           </div>
         ) : null}

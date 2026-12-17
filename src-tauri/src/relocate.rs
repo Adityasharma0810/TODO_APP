@@ -33,7 +33,12 @@ pub struct DeleteOldResult {
 fn collect_entries(source: &Path) -> Result<Vec<PathBuf>, AppError> {
     let mut files = Vec::new();
     let mut dirs = Vec::new();
-    fn walk(root: &Path, current: &Path, files: &mut Vec<PathBuf>, dirs: &mut Vec<PathBuf>) -> Result<(), AppError> {
+    fn walk(
+        root: &Path,
+        current: &Path,
+        files: &mut Vec<PathBuf>,
+        dirs: &mut Vec<PathBuf>,
+    ) -> Result<(), AppError> {
         for entry in fs::read_dir(current)? {
             let entry = entry?;
             let path = entry.path();
@@ -41,10 +46,14 @@ fn collect_entries(source: &Path) -> Result<Vec<PathBuf>, AppError> {
             let relative = path.strip_prefix(root).unwrap_or(&path).to_path_buf();
             if relative.components().count() == 1 {
                 // tmp is recreated empty on the next start; logs are copied normally.
-                if name == "tmp" {
+                if matches!(name.as_str(), "tmp" | "webview") {
                     continue;
                 }
-                if name == "app.db-wal" || name == "app.db-shm" || name == "app.db.restore.tmp" || name == "app.db.tmp" {
+                if name == "app.db-wal"
+                    || name == "app.db-shm"
+                    || name == "app.db.restore.tmp"
+                    || name == "app.db.tmp"
+                {
                     continue;
                 }
             }
@@ -94,6 +103,7 @@ pub fn change_data_folder(app: &AppHandle, new_path: &str) -> Result<RelocateRes
     }
     let base = std::env::current_dir().unwrap_or_else(|_| old_root.clone());
     let target = paths::absolutize(Path::new(raw), &base);
+    crate::legacy::protect(&target)?;
     if target.file_name().is_none() || paths::is_drive_root(&target) {
         return Err(AppError::validation(
             "Choose a folder (for example D:\\DCT_Data), not the root of a drive.",
@@ -196,7 +206,7 @@ fn run_migration(
         old_root.display(),
         target.display()
     ));
-    for label in [WIDGET_LABEL, MAIN_LABEL] {
+    for label in ["reminders", WIDGET_LABEL, MAIN_LABEL] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.destroy();
         }
@@ -256,7 +266,8 @@ fn run_migration(
         new_root: target.to_string_lossy().to_string(),
         files_copied,
         bytes_copied,
-        message: "Your data was copied and verified. The app will now restart in the new folder.".into(),
+        message: "Your data was copied and verified. The app will now restart in the new folder."
+            .into(),
     })
 }
 
@@ -276,9 +287,21 @@ pub fn delete_old_data_folder(app: &AppHandle) -> Result<DeleteOldResult, AppErr
             .filter(|p| !p.trim().is_empty())
     };
     let Some(old_raw) = old else {
-        return Err(AppError::validation("There is no old data folder to delete."));
+        return Err(AppError::validation(
+            "There is no old data folder to delete.",
+        ));
     };
     let old = paths::absolutize(Path::new(&old_raw), Path::new(&old_raw));
+    crate::legacy::protect(&old)?;
+    if !old.is_absolute()
+        || paths::is_drive_root(&old)
+        || old.is_symlink()
+        || (old.exists() && !old.join("app.db").is_file())
+    {
+        return Err(AppError::validation(
+            "Cannot identify the previous tracker folder. Nothing was removed.",
+        ));
+    }
     if paths::same_path(&old, &active_root) || paths::is_inside(&active_root, &old) {
         return Err(AppError::validation(
             "The old folder contains the active data folder, so it cannot be deleted.",
@@ -300,7 +323,7 @@ pub fn delete_old_data_folder(app: &AppHandle) -> Result<DeleteOldResult, AppErr
     let exe_inside = paths::is_inside(&exe_dir, &old);
     let mut removed = Vec::new();
 
-    if exe_inside {
+    {
         // Partial cleanup: only entries that belong to this app's data folder.
         let mut names = vec![
             "app.db".to_string(),
@@ -344,16 +367,19 @@ pub fn delete_old_data_folder(app: &AppHandle) -> Result<DeleteOldResult, AppErr
         }
         // Keep data_location.json when it lives in the same folder as the executable: it is
         // the bootstrap file that points the app at the new data folder.
-    } else {
-        fs::remove_dir_all(&old)?;
-        removed.push(old.to_string_lossy().to_string());
+    }
+    if !exe_inside {
+        let _ = fs::remove_dir(&old);
     }
 
     clear_pending(app)?;
     let message = if exe_inside {
         "The app's old data files were deleted. The app executable and bootstrap file were kept because they live in that folder.".to_string()
     } else {
-        format!("Deleted the old data folder '{}'.", old.display())
+        format!(
+            "Cleaned tracker files in '{}'. Unrelated files were kept.",
+            old.display()
+        )
     };
     logger::info(&message);
     Ok(DeleteOldResult { removed, message })

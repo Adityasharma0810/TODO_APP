@@ -1,0 +1,73 @@
+name: Release Windows
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build-windows.yml
+  publish:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Select signing method
+        id: method
+        shell: pwsh
+        env:
+          AZURE: ${{ secrets.AZURE_CLIENT_SECRET }}
+          PFX: ${{ secrets.PFX_BASE64 }}
+        run: |
+          $method = if ($env:AZURE) { 'azure' } elseif ($env:PFX) { 'pfx' } else { 'unsigned' }
+          "method=$method" >> $env:GITHUB_OUTPUT
+      - uses: azure/artifact-signing-action@v2.0.0
+        if: steps.method.outputs.method == 'azure'
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\files
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-digest: SHA256
+      - name: Authenticode via PFX
+        if: steps.method.outputs.method == 'pfx'
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.PFX_BASE64 }}
+          PASSWORD: ${{ secrets.PFX_PASSWORD }}
+        run: |
+          $tool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          $key = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          try {
+            [IO.File]::WriteAllBytes($key,[Convert]::FromBase64String($env:CERT))
+            foreach($exe in Get-ChildItem files/*.exe){
+              & $tool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $key /p $env:PASSWORD $exe.FullName
+              if($LASTEXITCODE){throw "Signing failed"}
+            }
+          } finally { Remove-Item -LiteralPath $key -ErrorAction SilentlyContinue }
+      - name: Verify, hash and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          METHOD: ${{ steps.method.outputs.method }}
+        run: |
+          Set-Location files
+          $files = @(Get-ChildItem -File *.exe)
+          if($files.Count -ne 2){throw "Expected portable and NSIS executables"}
+          foreach($file in $files){
+            if($env:METHOD -ne 'unsigned' -and (Get-AuthenticodeSignature $file).Status -ne 'Valid'){throw "Invalid signature"}
+            "$((Get-FileHash $file).Hash.ToLower())  $($file.Name)" >> SHA256SUMS.txt
+          }
+          $assets=$files.Name
+          gh release create $env:GITHUB_REF_NAME @assets SHA256SUMS.txt --verify-tag --generate-notes

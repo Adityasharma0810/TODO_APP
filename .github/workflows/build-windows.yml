@@ -3,7 +3,7 @@ name: Build Windows
 on:
   push:
     branches: [main, master]
-    tags: ["v*"]
+  workflow_call:
   pull_request:
   workflow_dispatch:
 
@@ -49,6 +49,15 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Production dependency audits
+        run: |
+          npm audit --omit=dev --audit-level=high
+          if ($LASTEXITCODE) { throw "npm audit failed" }
+          cargo install cargo-audit --locked --version 0.23.0
+          if ($LASTEXITCODE) { throw "cargo-audit install failed" }
+          python -m pip install cvss==3.6
+          python scripts/audit.py
+
       - name: Lint frontend (ESLint)
         run: npm run lint
 
@@ -59,6 +68,9 @@ jobs:
       - name: Type-check and build frontend
         run: npm run build
 
+      - name: Playwright and axe on Edge
+        run: npm run test:ui
+
       - name: Rust tests (incl. streak / timezone / DST unit tests)
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
@@ -67,6 +79,11 @@ jobs:
 
       - name: Build portable exe and NSIS installer (Tauri release)
         run: npm run tauri build
+
+      - name: Check installer and UI invariants
+        run: |
+          ./scripts/verify-installer.ps1
+          node scripts/verify-release.mjs
 
       - name: Verify portability (smoke-test the real exe, assert zero AppData footprint)
         shell: pwsh

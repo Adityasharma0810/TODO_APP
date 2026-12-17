@@ -276,6 +276,7 @@ export function TaskListView({ view, category }: { view: ListViewKind; category?
   const { tasks, tasksLoading, tasksError, today, refreshTasks, showToast, askConfirm } = useApp();
   const { deleteWithUndo, confirmAndDelete, toggleOccurrence } = useTaskMutations();
 
+  const [limit, setLimit] = useState(100);
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<"all" | Priority>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -781,7 +782,7 @@ export function TaskListView({ view, category }: { view: ListViewKind; category?
                   </span>
                 </div>
                 <div className="task-list">
-                  {group.items.map((occ) => {
+                  {group.items.slice(0,limit).map((occ) => {
                     const key = occurrenceKey(occ);
                     return (
                       <TaskRow
@@ -810,6 +811,7 @@ export function TaskListView({ view, category }: { view: ListViewKind; category?
                     );
                   })}
                 </div>
+                {group.items.length>limit && <button className="btn" onClick={()=>setLimit(limit+100)}>Show more ({group.items.length-limit} remaining)</button>}
               </section>
             );
           })}

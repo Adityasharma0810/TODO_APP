@@ -2,10 +2,8 @@ use crate::error::AppError;
 use crate::logger;
 use crate::paths;
 use crate::relocate::{self, DeleteOldResult, RelocateResult};
-use crate::state::{
-    emit_settings_changed, AppState, BootstrapState, InitResult, RetryResult,
-};
-use crate::windows;
+use crate::state::{emit_settings_changed, AppState, BootstrapState, InitResult, RetryResult};
+
 use std::process::Command;
 use tauri::{AppHandle, Manager};
 
@@ -21,12 +19,7 @@ pub fn initialize_data_folder(
     path: Option<String>,
     use_default: bool,
 ) -> Result<InitResult, AppError> {
-    let result = crate::state::initialize_root(&app, path, use_default)?;
-    if !result.relaunch_required {
-        // The default folder is activated in place: create the widget window now.
-        windows::refresh_widget_for_state(&app);
-    }
-    Ok(result)
+    crate::state::initialize_root(&app, path, use_default)
 }
 
 #[tauri::command]
@@ -45,8 +38,13 @@ pub fn reset_corrupt_database(app: AppHandle) -> Result<(), AppError> {
 }
 
 #[tauri::command]
-pub fn change_data_folder(app: AppHandle, new_path: String) -> Result<RelocateResult, AppError> {
-    relocate::change_data_folder(&app, &new_path)
+pub async fn change_data_folder(
+    app: AppHandle,
+    new_path: String,
+) -> Result<RelocateResult, AppError> {
+    tauri::async_runtime::spawn_blocking(move || relocate::change_data_folder(&app, &new_path))
+        .await
+        .map_err(|e| AppError::other(e.to_string()))?
 }
 
 #[tauri::command]
@@ -95,11 +93,7 @@ pub fn reveal_folder(app: AppHandle, kind: String) -> Result<(), AppError> {
         "exports" => root.join("exports"),
         "backups" => root.join("backups"),
         "logs" => root.join("logs"),
-        other => {
-            return Err(AppError::validation(format!(
-                "Unknown folder '{other}'."
-            )))
-        }
+        other => return Err(AppError::validation(format!("Unknown folder '{other}'."))),
     };
     std::fs::create_dir_all(&dir)?;
     #[cfg(target_os = "windows")]

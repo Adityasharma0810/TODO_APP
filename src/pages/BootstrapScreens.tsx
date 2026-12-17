@@ -73,7 +73,7 @@ export function SetupScreen({ defaultRoot }: { defaultRoot: string }) {
       }
       const confirmed = await askConfirm({
         title: "Keep all app data in this folder?",
-        message: `Daily Consistency Tracker will store its database, settings, backups, exports, logs and webview profile in:\n${target}\n\nIf this folder already contains tracker data (app.db), it will be opened as-is. Otherwise a new, empty tracker is created there. A tiny data_location.json file next to the app records this choice.`,
+        message: (target.startsWith("\\\\") ? "Network share. DELETE journaling will be used. Open on only one computer at a time. " : "") + `Daily Consistency Tracker will store its database, settings, backups, exports, logs and webview profile in:\n${target}\n\nIf this folder already contains tracker data (app.db), it will be opened as-is. Otherwise a new, empty tracker is created there. A tiny data_location.json file next to the app records this choice.`,
         confirmLabel: "Use this folder",
       });
       if (!confirmed) return;

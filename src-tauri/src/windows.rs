@@ -219,6 +219,7 @@ fn build_main_window(app: &AppHandle, settings: &Settings) -> Result<WebviewWind
     let webview_dir = webview_dir_for_boot(app)?;
     let (x, y, w, h) = clamp_main_to_work_area(settings, &work_areas(app));
     let mut builder = WebviewWindowBuilder::new(app, MAIN_LABEL, WebviewUrl::App("index.html".into()))
+        .incognito(!paths::is_data_root_set())
         .title("Daily Consistency Tracker")
         .inner_size(w, h)
         .min_inner_size(900.0, 600.0)
@@ -239,30 +240,21 @@ fn build_widget_window(app: &AppHandle, settings: &Settings) -> Result<WebviewWi
     let areas = work_areas(app);
     let (x, y, w, h) = widget_initial_position(settings, &areas);
     let widget = &settings.widget;
-    let mut builder = WebviewWindowBuilder::new(app, WIDGET_LABEL, WebviewUrl::App("index.html".into()))
+    let builder = WebviewWindowBuilder::new(app, WIDGET_LABEL, WebviewUrl::App("index.html".into()))
         .title("Daily Consistency Tracker Widget")
         .inner_size(w, h)
-        .min_inner_size(WIDGET_MIN_WIDTH, WIDGET_MIN_HEIGHT)
+        .min_inner_size(WIDGET_MINI_WIDTH, WIDGET_MINI_HEIGHT)
         .max_inner_size(WIDGET_MAX_WIDTH, WIDGET_MAX_HEIGHT)
         .position(x, y)
         .data_directory(webview_dir)
         .decorations(false)
-        .transparent(widget.transparent)
+        .transparent(true)
         .shadow(false)
         .resizable(true)
         .skip_taskbar(widget.skip_taskbar)
         .always_on_top(widget.pinned)
         .visible(widget.visible)
-        .background_color(if widget.transparent {
-            tauri::window::Color(0, 0, 0, 0)
-        } else {
-            tauri::window::Color(250, 250, 247, 255)
-        });
-    if widget.transparent {
-        builder = builder
-            .min_inner_size(WIDGET_MINI_WIDTH, WIDGET_MINI_HEIGHT)
-            .max_inner_size(WIDGET_MAX_WIDTH, WIDGET_MAX_HEIGHT);
-    }
+        .background_color(tauri::window::Color(0,0,0,0));
     let window = builder.build()?;
     Ok(window)
 }
@@ -468,7 +460,7 @@ pub fn handle_window_event(window: &tauri::Window, event: &WindowEvent) {
             if label == MAIN_LABEL {
                 let close_to_tray = state
                     .lock()
-                    .map(|inner| inner.settings.close_to_tray)
+                    .map(|inner| inner.db.is_some() && inner.settings.close_to_tray)
                     .unwrap_or(true);
                 if close_to_tray {
                     api.prevent_close();
@@ -682,23 +674,6 @@ fn logical_window_rect_for(
         .map(|p| (p.x as f64 / scale, p.y as f64 / scale))
         .unwrap_or((areas[0].x, areas[0].y));
     (x, y, w, h)
-}
-
-/// Shows/hides the widget window after a data folder is activated in place.
-pub fn refresh_widget_for_state(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    let (ready, settings) = state
-        .lock()
-        .map(|inner| (inner.db.is_some(), inner.settings.clone()))
-        .unwrap_or((false, Settings::default()));
-    if !ready {
-        return;
-    }
-    if app.get_webview_window(WIDGET_LABEL).is_some() {
-        let _ = set_widget_visible(app, settings.widget.visible);
-    } else if let Err(error) = build_widget_window(app, &settings) {
-        logger::warn(format!("Could not create widget window: {error}"));
-    }
 }
 
 #[cfg(test)]

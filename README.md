@@ -1,9 +1,8 @@
 # Daily Consistency Tracker
 
-A production-quality, **strictly portable** Windows desktop app for daily to-do lists, recurring habits
-and streak analytics. It is built with **Tauri v2 + React 18 + TypeScript + Vite**, stores everything in
-a single SQLite database inside a data folder **you choose**, and never writes app data to `AppData`,
-the registry, the webview profile outside the data folder, or the network.
+A Windows x64 task and habit tracker built with Tauri, React and SQLite. Start with [Quickstart](QUICKSTART.md). See [security and privacy](docs/SECURITY.md), [signing](docs/SIGNING.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+
+Use the portable executable for a local, per-folder installation. The optional current-user NSIS installer creates a Start Menu shortcut and an uninstall registration. Keep personal data separate from the installation folder.
 
 - Version: `1.0.0`
 - Identifier: `com.dailyconsistency.tracker`
@@ -127,9 +126,7 @@ names.
 - **Corrupt database** – if the SQLite integrity check fails, a **recovery screen** lists the available
   backups and lets you **Restore from backup**, **Start with an empty database** (the corrupt file is
   kept aside as a `.corrupt-*` copy for inspection), or **Choose another folder…**. Nothing is deleted.
-- While these bootstrap screens are shown, the webview has to live somewhere; it temporarily uses
-  `<exe>/DCT_Data/webview`, which is removed automatically once a different data folder becomes active
-  (see [Known limitations](#known-limitations-and-decisions)).
+- Setup and missing-folder screens use an incognito WebView with a temporary `.dct-setup-<uuid>` directory beside the executable. Cleanup runs at exit and on the next launch. A corrupt database uses its existing profile.
 
 ---
 
@@ -137,9 +134,8 @@ names.
 
 **Settings → Data folder → Change data folder…**
 
-1. Pick the new folder (it must be outside the current data root; it may be empty or a previously used
-   data folder).
-2. The app checkpoints the WAL, closes its windows, copies everything except the transient `tmp/` folder
+1. Pick the new folder (it must be outside the current data root; it must be new or empty).
+2. The app checkpoints the WAL, closes its windows, copies everything except `webview/`, the transient `tmp/` folder
    and live database side files, and verifies **SHA-256 checksums of every copied file**.
 3. Only after verification succeeds is `data_location.json` rewritten (the last step) and the app
    relaunched on the new folder.
@@ -255,7 +251,7 @@ The desktop widget is a second frameless, transparent window (label `widget`):
 - Sample data: load or remove.
 - Streaks: daily threshold (100 % / 75 % / 50 % / any 1 task), zero-task days break the streak or stay
   neutral, freeze days per month.
-- Widget: show/hide, pin, skip taskbar, transparent background (applies on next launch), always-snap
+- Widget: show/hide, pin, skip taskbar, transparent background (applies immediately), always-snap
   corner, mini mode toggle.
 - Keyboard shortcuts reference and an About section (version, data folder, open logs).
 
@@ -402,19 +398,13 @@ Evergreen Standalone Installer), either manually or in your deployment script:
 winget install --id Microsoft.EdgeWebView2Runtime
 ```
 
-The NSIS installer uses the default Tauri WebView2 bootstrapper mode, so it downloads the runtime only
-when it is missing. For offline machines you can bundle a **fixed-version WebView2 runtime** instead:
-download the "Fixed Version" WebView2 cab for x64, extract it next to the exe (e.g.
-`src-tauri/webview2/`), and either
+Choose the standalone portable executable on PCs with Evergreen WebView2. For a disconnected PC, build the release first and run **npm run build:offline** in PowerShell 7. The script downloads and hash-checks fixed x64 WebView2 159.0.4402.55, extracts it and packages a ZIP under src-tauri/target/release. Keep WebView2Runtime alongside the executable. It takes precedence over Evergreen. Update this copy manually. Allow substantially more than the original 150–200 MB estimate. The CAB alone is 417 MiB.
 
-- set the environment variable `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` to that folder before launching, or
-- in `tauri.conf.json` set `bundle.windows.webviewInstallMode` to
-  `{ "type": "fixedRuntime", "path": "webview2/" }` so the installer deploys it and the app picks it up.
+## Reminders and importing history
 
-Because the app explicitly sets `WEBVIEW2_USER_DATA_FOLDER` to `<data root>/webview`, the WebView2
-user-data (cache, cookies, GPU cache) stays inside the portable data folder either way. When bundling a
-fixed runtime, ship the matching license files and keep `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` pointed at
-its folder.
+Choose a time and an offset up to 24 hours before the due time. Repeating tasks use local calendar time. A one-off task can instead have an absolute alert. Keep the tracker open or in the tray. Done completes the occurrence. Choose 5, 15 or 60 minutes to snooze, or Open to bring forward the main window. Settings controls alert duration. A single startup summary covers missed alerts from the last 24 hours. No native notification registration or quiet hours are provided.
+
+Close the previous version first. On the first Today visit or in Settings, preview the previous database, then choose Import. Active tasks become daily habits, archived tasks become completed entries, and dated completion rows keep their original dates. Sync secrets and notes are excluded. Archived rows do not contribute to active habit streaks. The JSON report in logs records counts, dates, skipped rows and the source path. Importing again skips existing identifiers. Keep the original until you check the result.
 
 ---
 
@@ -429,6 +419,11 @@ npm run build         # tsc --noEmit (strict) + vite build
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
+npm run test:ui
+node scripts/verify-release.mjs
+# With tauri-driver installed and the matching x64 msedgedriver
+npm run test:e2e -- C:\Tools\msedgedriver.exe
+pwsh scripts/verify-portable.ps1 -CheckSetup
 # Guard rails: forbidden AppData APIs, browser storage, network calls, Rust-built windows
 pwsh -File scripts/check-forbidden-apis.ps1
 
@@ -532,17 +527,8 @@ todo_app/
 
 ## Known limitations and decisions
 
-- **Bootstrap webview fallback**: while the setup, missing-folder or corruption screens are displayed,
-  no data root is active yet, so the main window's WebView2 profile lives in a transient
-  `<exe>/DCT_Data/webview` folder. It is deleted automatically once a custom data root becomes active
-  and the folder contains nothing else. Choosing the default (`DCT_Data` next to the exe) makes this
-  folder the real data folder, so nothing is wasted. This is the only unavoidable bootstrap footprint.
-- **Reminders** can be set, stored, displayed on tasks and included in exports, but the app does not
-  register OS toast notifications or run a background reminder scheduler; they serve as in-app planning
-  metadata. (Adding notification scheduling would require an extra plugin/background worker.)
-- **Widget transparency** applies on the next launch (WebView2 transparency cannot be toggled on a live
-  window); Settings shows a "Restart to apply" chip when the change is pending. All other widget options
-  apply live.
+- Reminders run only while this process is active. Temporary setup profiles can remain after a forced shutdown until relaunch.
+- The widget has a transparent host window. A live setting controls the opacity of the rounded card.
 - **Mini-mode size** (160×80) is never persisted into the stored full-mode width/height, so expanding
   restores your previous size. Full-mode size is clamped to 220×120 – 480×700.
 - **Change data folder** requires the target to be outside the current data root and destroys/recreates

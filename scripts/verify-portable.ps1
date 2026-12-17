@@ -24,6 +24,7 @@
 param(
     [string]$ExePath = '',
     [int]$TimeoutSeconds = 120,
+    [switch]$CheckSetup,
     [switch]$KeepArtifacts
 )
 
@@ -269,6 +270,15 @@ try {
     # 4. No AppData / registry footprint.
     # -----------------------------------------------------------------------
     Write-Host ''
+    if ($CheckSetup) {
+        Push-Location (Join-Path $PSScriptRoot '..')
+        try {
+            foreach($mode in @('setup','default')){
+                node scripts/screens.mjs $mode
+                Assert-Check "Setup crash recovery and $mode folder inventory" ($LASTEXITCODE -eq 0)
+            }
+        } finally { Pop-Location }
+    }
     Write-Host 'Run 4: OS footprint snapshot'
     Start-Sleep -Milliseconds 400
     $after = Get-FootprintSnapshot

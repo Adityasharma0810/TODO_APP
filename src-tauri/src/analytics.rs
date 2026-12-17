@@ -1,10 +1,12 @@
 use crate::error::AppError;
 use crate::models::Task;
-use crate::recurrence::{dates_inclusive, format_date, js_weekday, occurs_on, parse_date, JS_WEEKDAY_NAMES};
+use crate::recurrence::{
+    dates_inclusive, format_date, js_weekday, occurs_on, parse_date, JS_WEEKDAY_NAMES,
+};
 use crate::streak::{evaluate_streak, percent, DayRecord, StreakRules, StreakSummary};
-use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Timelike};
 #[cfg(test)]
 use chrono::Utc;
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Timelike};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -153,10 +155,7 @@ fn short_date(date: NaiveDate) -> String {
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
-    let month = MONTHS
-        .get(date.month0() as usize)
-        .copied()
-        .unwrap_or("Jan");
+    let month = MONTHS.get(date.month0() as usize).copied().unwrap_or("Jan");
     format!("{month} {}", date.day())
 }
 
@@ -215,7 +214,10 @@ fn add_agg(target: &mut DayAgg, task: &Task, completed: bool) {
     if completed {
         target.completed += 1;
     }
-    let entry = target.categories.entry(task.category.clone()).or_insert((0, 0));
+    let entry = target
+        .categories
+        .entry(task.category.clone())
+        .or_insert((0, 0));
     entry.0 += 1;
     if completed {
         entry.1 += 1;
@@ -263,22 +265,27 @@ pub fn build_report(
 
     // Aggregate every day from the first relevant date through today.
     let mut day_aggs: HashMap<NaiveDate, DayAgg> = HashMap::with_capacity(all_dates.len());
-    for date in &all_dates {
-        let mut agg = DayAgg::default();
-        for task in tasks {
-            if task.recurrence.kind.is_recurring() {
+    for task in tasks {
+        if task.recurrence.kind.is_recurring() {
+            let history = completions_by_task.get(task.id.as_str());
+            for date in &all_dates {
                 if occurs_on(&task.recurrence, *date) {
-                    let done = completions_by_task
-                        .get(task.id.as_str())
-                        .map(|set| set.contains(date))
-                        .unwrap_or(false);
-                    add_agg(&mut agg, task, done);
+                    add_agg(
+                        day_aggs.entry(*date).or_default(),
+                        task,
+                        history.is_some_and(|s| s.contains(date)),
+                    );
                 }
-            } else if task.due_date.as_deref() == Some(format_date(*date).as_str()) {
-                add_agg(&mut agg, task, task.completed_at.is_some());
+            }
+        } else if let Some(date) = task.due_date.as_deref().and_then(|s| parse_date(s).ok()) {
+            if date >= all_start && date <= today {
+                add_agg(
+                    day_aggs.entry(date).or_default(),
+                    task,
+                    task.completed_at.is_some(),
+                );
             }
         }
-        day_aggs.insert(*date, agg);
     }
 
     // Streak summary over the full history.
@@ -309,7 +316,9 @@ pub fn build_report(
     let to_date = raw_to.min(today);
     let from_date = from_date.min(to_date);
     if from_date > today {
-        return Err(AppError::validation("The start date cannot be in the future."));
+        return Err(AppError::validation(
+            "The start date cannot be in the future.",
+        ));
     }
     let span_days = (to_date - from_date).num_days() + 1;
     if span_days > MAX_RANGE_DAYS {
@@ -365,7 +374,11 @@ pub fn build_report(
         };
         let key = format_date(*date);
         heatmap.push(HeatCell {
-            outcome: outcome_by_date.get(key.as_str()).copied().unwrap_or("neutral").to_string(),
+            outcome: outcome_by_date
+                .get(key.as_str())
+                .copied()
+                .unwrap_or("neutral")
+                .to_string(),
             date: key,
             scheduled: agg.scheduled,
             completed: agg.completed,
@@ -381,9 +394,7 @@ pub fn build_report(
         let agg = range_agg(date);
         let monday = *date - Duration::days(date.weekday().num_days_from_monday() as i64);
         let sunday = monday + Duration::days(6);
-        let week = week_map
-            .entry(monday)
-            .or_insert((monday, sunday, 0, 0));
+        let week = week_map.entry(monday).or_insert((monday, sunday, 0, 0));
         week.2 += agg.scheduled;
         week.3 += agg.completed;
 
@@ -394,9 +405,7 @@ pub fn build_report(
         } else {
             NaiveDate::from_ymd_opt(date.year(), date.month() + 1, 1)
         };
-        let month_end = next_month
-            .and_then(|d| d.pred_opt())
-            .unwrap_or(month_start);
+        let month_end = next_month.and_then(|d| d.pred_opt()).unwrap_or(month_start);
         let month = month_map
             .entry(month_key)
             .or_insert((month_start, month_end, 0, 0));
@@ -471,10 +480,8 @@ pub fn build_report(
             rate: rate(weekday_totals[index].1, weekday_totals[index].0),
         })
         .collect();
-    let active_weekdays: Vec<&WeekdayStat> = weekday_stats
-        .iter()
-        .filter(|w| w.rate.is_some())
-        .collect();
+    let active_weekdays: Vec<&WeekdayStat> =
+        weekday_stats.iter().filter(|w| w.rate.is_some()).collect();
     let best_weekday = active_weekdays
         .iter()
         .max_by(|a, b| {
@@ -526,7 +533,12 @@ pub fn build_report(
         }
     }
     let time_total: u32 = bucket_counts.iter().sum();
-    let bucket_labels = ["Morning (5-11)", "Afternoon (12-16)", "Evening (17-21)", "Night (22-4)"];
+    let bucket_labels = [
+        "Morning (5-11)",
+        "Afternoon (12-16)",
+        "Evening (17-21)",
+        "Night (22-4)",
+    ];
     let time_of_day: Vec<TimeBucket> = bucket_labels
         .iter()
         .enumerate()
@@ -566,8 +578,16 @@ pub fn build_report(
         let records: Vec<DayRecord> = habit_dates
             .iter()
             .map(|date| {
-                let scheduled = if occurs_on(&task.recurrence, *date) { 1 } else { 0 };
-                let completed = if scheduled == 1 && done_set.contains(date) { 1 } else { 0 };
+                let scheduled = if occurs_on(&task.recurrence, *date) {
+                    1
+                } else {
+                    0
+                };
+                let completed = if scheduled == 1 && done_set.contains(date) {
+                    1
+                } else {
+                    0
+                };
                 DayRecord::new(*date, scheduled, completed)
             })
             .collect();

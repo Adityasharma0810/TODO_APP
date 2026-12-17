@@ -1,7 +1,5 @@
 use crate::error::AppError;
-use crate::models::{
-    Completion, Priority, Recurrence, Subtask, SubtaskInput, Task, TaskInput,
-};
+use crate::models::{Completion, Priority, Recurrence, Subtask, SubtaskInput, Task, TaskInput};
 use crate::recurrence::{format_date, parse_date, validate_recurrence};
 use chrono::{DateTime, NaiveDate, NaiveTime, SecondsFormat, Utc};
 use std::collections::HashSet;
@@ -91,6 +89,17 @@ impl TaskDraft {
 
         let reminder_at = match input.reminder_at.as_deref().map(str::trim) {
             Some("") | None => None,
+            Some(value) if value.starts_with("offset:") => {
+                if due_time.is_none()
+                    || (due_date.is_none() && !input.recurrence.kind.is_recurring())
+                    || !value[7..].parse::<u16>().is_ok_and(|v| v <= 1440)
+                {
+                    return Err(AppError::validation(
+                        "Set a due date and time and choose a reminder within 24 hours.",
+                    ));
+                }
+                Some(value.to_string())
+            }
             Some(value) => Some(validate_timestamp(value, "Reminder time")?),
         };
 
@@ -282,5 +291,3 @@ pub fn normalize_completions(task: &Task) -> Vec<Completion> {
     result.sort_by(|a, b| a.occurrence_date.cmp(&b.occurrence_date));
     result
 }
-
-

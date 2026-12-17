@@ -4,7 +4,9 @@ use crate::logger;
 use crate::models::{Completion, Task, TaskInput};
 use crate::recurrence::{occurs_on, parse_date};
 use crate::state::{emit_tasks_changed, AppState};
-use crate::task_logic::{normalize_category, normalize_completions, now_utc, task_to_input, TaskDraft};
+use crate::task_logic::{
+    normalize_category, normalize_completions, now_utc, task_to_input, TaskDraft,
+};
 use chrono::Local;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Manager};
@@ -25,8 +27,22 @@ pub fn list_tasks_impl(app: &AppHandle) -> Result<Vec<Task>, AppError> {
 }
 
 #[tauri::command]
-pub fn list_tasks(app: AppHandle) -> Result<Vec<Task>, AppError> {
-    list_tasks_impl(&app)
+pub async fn list_tasks(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+) -> Result<Vec<Task>, AppError> {
+    let widget = window.label() == "widget";
+    tauri::async_runtime::spawn_blocking(move || {
+        if widget {
+            app.state::<AppState>().with_db(|database| {
+                db::widget_tasks(&database.conn, &Local::now().date_naive().to_string())
+            })
+        } else {
+            list_tasks_impl(&app)
+        }
+    })
+    .await
+    .map_err(|e| AppError::other(e.to_string()))?
 }
 
 pub fn create_task_impl(app: &AppHandle, input: TaskInput) -> Result<Task, AppError> {
@@ -153,42 +169,10 @@ pub fn restore_tasks(app: AppHandle, tasks: Vec<Task>) -> Result<(), AppError> {
     }
     let state = app.state::<AppState>();
     let today = Local::now().date_naive();
-    let mut normalized = Vec::with_capacity(tasks.len());
-    for snapshot in tasks {
-        if snapshot.title.trim().is_empty() {
-            return Err(AppError::validation("Cannot restore a task without a title."));
-        }
-        let draft = TaskDraft::from_input(task_to_input(&snapshot), None, today)?;
-        let mut task = draft.into_task(
-            snapshot.id.clone(),
-            snapshot.sort_order,
-            if snapshot.created_at.trim().is_empty() {
-                now_utc()
-            } else {
-                snapshot.created_at.clone()
-            },
-            snapshot.completed_at.clone(),
-            snapshot.is_sample,
-            Vec::new(),
-        );
-        if task.recurrence.kind.is_recurring() {
-            task.completed_at = None;
-            let mut completions = Vec::new();
-            for completion in &snapshot.completions {
-                if let Ok(date) = parse_date(&completion.occurrence_date) {
-                    if occurs_on(&task.recurrence, date) {
-                        completions.push(Completion {
-                            occurrence_date: completion.occurrence_date.clone(),
-                            completed_at: completion.completed_at.clone(),
-                        });
-                    }
-                }
-            }
-            task.completions = normalize_completions(&task);
-            let _ = completions;
-        }
-        normalized.push(task);
-    }
+    let normalized = tasks
+        .into_iter()
+        .map(|t| normalize_snapshot(t, today))
+        .collect::<Result<Vec<_>, _>>()?;
 
     let mut inner = state.lock()?;
     ensure_ready(&state)?;
@@ -270,7 +254,61 @@ pub fn bulk_move_tasks(app: AppHandle, ids: Vec<String>, category: String) -> Re
     logger::info(format!(
         "Moved {} task(s) to category '{}'",
         ids.len(),
-        if category.is_empty() { "Uncategorized" } else { &category }
+        if category.is_empty() {
+            "Uncategorized"
+        } else {
+            &category
+        }
     ));
+    Ok(())
+}
+
+fn normalize_snapshot(snapshot: Task, today: chrono::NaiveDate) -> Result<Task, AppError> {
+    use crate::task_logic::validate_timestamp;
+    if snapshot.id.is_empty() || snapshot.id.len() > 128 || snapshot.sort_order == i64::MAX {
+        return Err(AppError::validation("Invalid task snapshot"));
+    }
+    let draft = TaskDraft::from_input(task_to_input(&snapshot), Some(&snapshot), today)?;
+    let created = validate_timestamp(&snapshot.created_at, "Created time")?;
+    let done = snapshot
+        .completed_at
+        .as_deref()
+        .map(|v| validate_timestamp(v, "Completion time"))
+        .transpose()?;
+    let mut task = draft.into_task(
+        snapshot.id,
+        snapshot.sort_order,
+        created,
+        done,
+        snapshot.is_sample,
+        snapshot.completions,
+    );
+    if task.recurrence.kind.is_recurring() {
+        task.completed_at = None;
+        task.completions = normalize_completions(&task);
+    } else {
+        task.completions.clear()
+    }
+    Ok(task)
+}
+#[test]
+fn undo_keeps_habit_history() -> Result<(), AppError> {
+    let today = parse_date("2026-01-02")?;
+    let mut input = TaskInput::default();
+    input.title.push_str("Read");
+    input.recurrence.kind = crate::models::RecurrenceKind::Daily;
+    input.recurrence.start_date = Some(today.to_string());
+    let task = TaskDraft::from_input(input, None, today)?.into_task(
+        "a".into(),
+        1,
+        now_utc(),
+        None,
+        false,
+        vec![Completion {
+            occurrence_date: today.to_string(),
+            completed_at: now_utc(),
+        }],
+    );
+    assert_eq!(normalize_snapshot(task, today)?.completions.len(), 1);
     Ok(())
 }

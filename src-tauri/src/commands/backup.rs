@@ -96,13 +96,22 @@ pub fn restore_backup(app: AppHandle, name: String) -> Result<RestoreResult, App
         .as_mut()
         .ok_or_else(|| AppError::DataUnavailable("The task database is not open.".into()))?;
 
+    // Creating a safety backup can rotate the selected oldest backup out of the list.
+    let staged = root
+        .join("tmp")
+        .join(format!("restore-{}.db", uuid::Uuid::new_v4()));
+    backup::copy_verified(&backup_path, &staged)?;
+    backup::verify_backup(&staged)?;
+    let backup_path = staged;
     let safety = backup::create_backup(&database.conn, &root)?;
     logger::info(format!(
         "Restoring backup '{name}' (safety backup: {})",
         safety.name
     ));
     if let Err(error) = restore_into(database, &backup_path) {
-        logger::error(format!("Restore failed: {error}; rolling back to safety backup"));
+        logger::error(format!(
+            "Restore failed: {error}; rolling back to safety backup"
+        ));
         let safety_path = backup::backups_dir(&root).join(&safety.name);
         if let Err(rollback_error) = restore_into(database, &safety_path) {
             logger::error(format!("Rollback failed: {rollback_error}"));
@@ -115,6 +124,7 @@ pub fn restore_backup(app: AppHandle, name: String) -> Result<RestoreResult, App
             "Restore failed and the previous data was kept: {error}"
         )));
     }
+    let _ = std::fs::remove_file(&backup_path);
     let _ = db::checkpoint(&database.conn);
     drop(inner);
     emit_tasks_changed(&app);
@@ -168,7 +178,11 @@ pub fn export_tasks(
         .map(str::trim)
         .filter(|d| !d.is_empty())
     {
-        None => (root.join("exports").join(format!("dct-tasks-{}.{extension}", stamp())), false),
+        None => (
+            root.join("exports")
+                .join(format!("dct-tasks-{}.{extension}", stamp())),
+            false,
+        ),
         Some(raw) => {
             let candidate = PathBuf::from(raw);
             let is_dir = candidate.is_dir()
@@ -188,6 +202,8 @@ pub fn export_tasks(
             (path, external)
         }
     };
+    crate::legacy::protect(&path)?;
+    validate_file(&path, extension)?;
     let result = match extension {
         "json" => transfer::export_json_to_path(&tasks, &path, external)?,
         _ => transfer::export_csv_to_path(&tasks, &path, external)?,
@@ -206,6 +222,12 @@ pub fn import_tasks(app: AppHandle, path: String) -> Result<ImportResult, AppErr
         return Err(AppError::validation("Choose a file to import."));
     }
     let file = PathBuf::from(raw);
+    validate_file(
+        &file,
+        file.extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default(),
+    )?;
     if !file.is_file() {
         return Err(AppError::validation(format!(
             "The import file '{}' does not exist.",
@@ -309,4 +331,28 @@ fn ensure_ready(state: &AppState) -> Result<(), AppError> {
         ));
     }
     Ok(())
+}
+
+fn validate_file(path: &Path, ext: &str) -> Result<(), AppError> {
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+        || path.components().any(
+            |c| matches!(c,std::path::Component::Normal(v) if v.to_string_lossy().contains(':')),
+        )
+        || !path
+            .extension()
+            .is_some_and(|v| v.eq_ignore_ascii_case(ext))
+        || path.is_symlink()
+        || (path.is_file() && path.metadata()?.len() > 64 * 1024 * 1024)
+    {
+        return Err(AppError::validation("Choose an absolute path of the selected type, up to 64 MiB, without links or parent traversal."));
+    }
+    Ok(())
+}
+#[test]
+fn rejects_unsafe_paths() {
+    assert!(validate_file(Path::new("..\\file.csv"), "csv").is_err());
+    assert!(validate_file(Path::new("D:\\file.exe"), "csv").is_err());
 }

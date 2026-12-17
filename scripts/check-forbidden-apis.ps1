@@ -62,6 +62,8 @@ function Test-ForbiddenPatterns {
         $lineNumber = 0
         foreach ($line in [System.IO.File]::ReadLines($file.FullName)) {
             $lineNumber++
+            # Only the read-only previous-version discovery expression is allowed.
+            if ($relative -eq 'src-tauri\src\legacy.rs' -and $line.Trim() -ceq 'let root = PathBuf::from(std::env::var_os("APPDATA")?);') { continue }
             foreach ($pattern in $Patterns) {
                 if ($line -cmatch $pattern) {
                     Add-Failure "$Label`: $relative`:$lineNumber matches /$pattern/ -> $($line.Trim())"

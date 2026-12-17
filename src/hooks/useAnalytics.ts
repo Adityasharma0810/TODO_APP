@@ -6,13 +6,13 @@ import { useApp } from "../state/context";
 /** Loads the Rust-computed analytics report and refreshes it whenever tasks or
  * streak-related settings change. */
 export function useAnalytics(from: string | null, to: string | null) {
-  const { tasks, today, settings, bootstrap } = useApp();
+  const { tasks, today, settings, bootstrap, tasksLoading } = useApp();
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef(0);
 
-  const ready = bootstrap?.status === "ready";
+  const ready = bootstrap?.status === "ready" && !!settings && !tasksLoading;
 
   const reload = useCallback(async () => {
     if (!ready) return;

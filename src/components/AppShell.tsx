@@ -1,3 +1,4 @@
+import { Boundary, Help, Legacy } from "../Extras";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FlameIcon, Icon } from "./icons";
 import { ShortcutsModal } from "./ShortcutsModal";
@@ -32,6 +33,7 @@ const NAV_ITEMS: { page: SimplePage; label: string; icon: string }[] = [
   { page: "all", label: "All tasks", icon: "inbox" },
   { page: "completed", label: "Completed", icon: "check-circle" },
   { page: "analytics", label: "Analytics", icon: "chart" },
+  { page:"help", label:"Help", icon:"info" },
 ];
 
 interface NavCounts {
@@ -75,6 +77,7 @@ function computeCounts(tasks: Task[], today: string): NavCounts {
 
 function pageHeading(route: Route): string {
   switch (route.page) {
+    case "help": return "Help";
     case "today":
       return "Today";
     case "upcoming":
@@ -261,6 +264,8 @@ export function AppShell() {
     case "settings":
       content = <SettingsPage />;
       break;
+    case "help": content=<Help/>;
+      break;
     default:
       content = <TodayPage />;
   }
@@ -273,8 +278,8 @@ export function AppShell() {
             <FlameIcon size={19} />
           </div>
           <div className="sidebar-brand-text">
-            <span className="sidebar-brand-title">Consistency</span>
-            <span className="sidebar-brand-sub">Daily Tracker</span>
+            <span className="sidebar-brand-title">Daily Consistency</span>
+            <span className="sidebar-brand-sub">Tracker</span>
           </div>
         </div>
 
@@ -288,7 +293,7 @@ export function AppShell() {
                 type="button"
                 className={`nav-item ${isActive(item.page) ? "active" : ""}`}
                 aria-current={isActive(item.page) ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
+                aria-label={item.label} title={item.label}
                 onClick={() => go(item.page)}
               >
                 <span className="nav-icon">
@@ -309,7 +314,7 @@ export function AppShell() {
                 type="button"
                 className={`nav-item ${isActive(item.page) ? "active" : ""}`}
                 aria-current={isActive(item.page) ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
+                aria-label={item.label} title={item.label}
                 onClick={() => go(item.page)}
               >
                 <span className="nav-icon">
@@ -354,7 +359,7 @@ export function AppShell() {
             type="button"
             className={`nav-item ${isActive("settings") ? "active" : ""}`}
             aria-current={isActive("settings") ? "page" : undefined}
-            title={collapsed ? "Settings" : undefined}
+            aria-label="Settings" title="Settings"
             onClick={() => go("settings")}
           >
             <span className="nav-icon">
@@ -412,7 +417,7 @@ export function AppShell() {
         </header>
 
         <main className="page-scroll" ref={scrollRef} key={routeKey(route)}>
-          {content}
+          <Boundary>{route.page==="today" && <Legacy auto/>}{content}</Boundary>
         </main>
       </div>
 

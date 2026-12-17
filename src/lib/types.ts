@@ -84,6 +84,7 @@ export interface WindowSettings {
 }
 
 export interface Settings {
+  toastSeconds: number;
   theme: "light" | "dark" | "system";
   sidebarCollapsed: boolean;
   closeToTray: boolean;
@@ -98,6 +99,7 @@ export interface Settings {
 }
 
 export interface SettingsPatch {
+  toastSeconds?: number;
   theme?: string;
   sidebarCollapsed?: boolean;
   closeToTray?: boolean;

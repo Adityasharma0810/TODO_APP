@@ -5,12 +5,14 @@ mod backup;
 mod commands;
 mod db;
 mod error;
+mod legacy;
 mod logger;
 mod migrations;
 mod models;
 mod paths;
 mod recurrence;
 mod relocate;
+mod reminders;
 mod sample;
 mod settings;
 mod smoke;
@@ -28,6 +30,18 @@ use std::thread;
 use std::time::Duration;
 use tauri::Manager;
 
+fn startup_error(message: &str) {
+    eprintln!("{message}");
+    #[cfg(windows)] {
+        #[link(name="user32")]
+        extern "system" { fn MessageBoxW(hwnd:usize,msg:*const u16,title:*const u16,flags:u32)->i32; }
+        let title:Vec<_>="Daily Consistency Tracker\0".encode_utf16().collect();
+        let msg:Vec<_>=message.encode_utf16().chain([0]).collect();
+        // The two terminated slices outlive the modal call.
+        unsafe {MessageBoxW(0,msg.as_ptr(),title.as_ptr(),0x10);}
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
 
@@ -41,25 +55,65 @@ fn main() {
     let exe_dir = match paths::exe_dir() {
         Ok(dir) => dir,
         Err(error) => {
-            eprintln!("Daily Consistency Tracker could not start: {error}");
+            startup_error(&format!("Could not start. Check folder access and free space. {error}"));
             std::process::exit(1);
         }
     };
+    let fixed = exe_dir.join("WebView2Runtime");
+    if fixed.join("msedgewebview2.exe").is_file() {
+        std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", fixed);
+    }
+    std::panic::set_hook(Box::new(|info| {
+        if let Ok(root) = paths::data_root() {
+            let _ = fs::write(root.join("logs/crash.txt"), info.to_string());
+            #[cfg(windows)]
+            {
+                #[link(name = "user32")]
+                extern "system" {
+                    fn MessageBoxW(
+                        hwnd: usize,
+                        msg: *const u16,
+                        title: *const u16,
+                        flags: u32,
+                    ) -> i32;
+                }
+                let msg:Vec<_>="The tracker stopped unexpectedly. Reopen it and use Settings to restore from backup. Open logs folder now?\0".encode_utf16().collect();
+                let title: Vec<_> = "Daily Consistency Tracker\0".encode_utf16().collect();
+                // Both buffers remain NUL terminated and alive during this synchronous call.
+                if unsafe { MessageBoxW(0, msg.as_ptr(), title.as_ptr(), 0x14) } == 6 {
+                    let _ = std::process::Command::new("explorer.exe")
+                        .arg(root.join("logs"))
+                        .spawn();
+                }
+            }
+        }
+    }));
     let env_value = std::env::var("DCT_DATA_DIR").ok();
     let app_state = match state::startup(exe_dir, &args, env_value.as_deref()) {
         Ok(state) => state,
         Err(error) => {
-            eprintln!("Daily Consistency Tracker could not start: {error}");
+            startup_error(&format!("Could not start. Check folder access and free space. {error}"));
             std::process::exit(1);
         }
     };
 
     // WebView2 user data always lives inside the active data folder (or the transient
     // bootstrap folder while the setup/recovery screens are shown).
-    let bootstrap_root = app_state
-        .lock()
-        .map(|inner| inner.bootstrap_root.clone())
-        .unwrap_or_default();
+    let Ok(base) = paths::exe_dir() else { return };
+    let mut bootstrap_root = base.clone();
+    if !paths::is_data_root_set() {
+        let id = uuid::Uuid::new_v4().to_string();
+        bootstrap_root = base.join(format!(".dct-setup-{id}"));
+        if fs::create_dir(&bootstrap_root)
+            .and_then(|_| fs::write(bootstrap_root.join(".owner"), id))
+            .is_err()
+        {
+            return;
+        }
+        if let Ok(mut inner) = app_state.lock() {
+            inner.bootstrap_root = bootstrap_root.clone();
+        }
+    }
     let webview_dir = paths::data_root()
         .map(|root| root.join("webview"))
         .unwrap_or_else(|_| bootstrap_root.join("webview"));
@@ -85,6 +139,9 @@ fn main() {
         }))
         .manage(app_state)
         .invoke_handler(tauri::generate_handler![
+            legacy::legacy,
+            reminders::notices,
+            reminders::answer,
             commands::app::get_bootstrap_state,
             commands::app::initialize_data_folder,
             commands::app::retry_data_root,
@@ -121,12 +178,14 @@ fn main() {
             commands::widget::show_main_window,
         ])
         .setup(move |app| {
+            state::cleanup_profiles(&base, Some(&bootstrap_root));
             let handle = app.handle().clone();
+            windows::create_startup_windows(&handle)
+                .map_err(|error| -> Box<dyn std::error::Error> { Box::new(error) })?;
             if let Err(error) = tray::setup_tray(&handle) {
                 logger::warn(format!("Could not create the tray icon: {error}"));
             }
-            windows::create_startup_windows(&handle)
-                .map_err(|error| -> Box<dyn std::error::Error> { Box::new(error) })?;
+            reminders::start(handle.clone());
             if smoke_enabled {
                 smoke::run_smoke_session(handle.clone());
             }
@@ -147,14 +206,18 @@ fn main() {
                         api.prevent_exit();
                     }
                 }
+                tauri::RunEvent::Resumed => reminders::wake(),
                 tauri::RunEvent::Exit => {
                     state::on_exit(app);
+                    if let Ok(base) = paths::exe_dir() {
+                        state::cleanup_profiles(&base, None);
+                    }
                 }
                 _ => {}
             });
         }
         Err(error) => {
-            eprintln!("Daily Consistency Tracker could not start its window: {error}");
+            startup_error(&format!("Could not open a window. Check that WebView2 is installed. {error}"));
             std::process::exit(1);
         }
     }

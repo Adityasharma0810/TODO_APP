@@ -70,8 +70,9 @@ pub fn absolutize(path: &Path, base: &Path) -> PathBuf {
 
 /// The folder that contains the running executable. The portable default data folder lives here.
 pub fn exe_dir() -> Result<PathBuf, AppError> {
-    let exe = std::env::current_exe()
-        .map_err(|e| AppError::other(format!("Could not locate the application executable: {e}")))?;
+    let exe = std::env::current_exe().map_err(|e| {
+        AppError::other(format!("Could not locate the application executable: {e}"))
+    })?;
     let parent = exe
         .parent()
         .ok_or_else(|| AppError::other("The application executable has no parent folder."))?;
@@ -88,7 +89,10 @@ pub fn location_file() -> Result<PathBuf, AppError> {
 
 /// Sets the active data root once per process. All file paths are derived from data_root().
 pub fn set_data_root(root: &Path) -> Result<(), AppError> {
-    let normalized = absolutize(root, &std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+    let normalized = absolutize(
+        root,
+        &std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+    );
     if let Some(existing) = ACTIVE_ROOT.get() {
         if same_path(existing, &normalized) {
             return Ok(());
@@ -120,6 +124,7 @@ pub fn settings_path(root: &Path) -> PathBuf {
 
 /// Creates the complete folder layout under a data root.
 pub fn ensure_layout(root: &Path) -> Result<(), AppError> {
+    crate::legacy::protect(root)?;
     for dir in ["", "webview", "backups", "exports", "logs", "tmp"] {
         let path = if dir.is_empty() {
             root.to_path_buf()
@@ -159,13 +164,18 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or_else(|| AppError::other("Target path has no file name."))?;
-    let tmp = parent.join(format!("{file_name}.tmp"));
-    {
-        let mut file = File::create(&tmp)?;
+    let tmp = parent.join(format!("{file_name}.{}.tmp", uuid::Uuid::new_v4()));
+    let result = (|| {
+        let mut file = File::create_new(&tmp)?;
         file.write_all(bytes)?;
         file.sync_all()?;
+        drop(file);
+        fs::rename(&tmp, path)
+    })();
+    if let Err(e) = result {
+        let _ = fs::remove_file(tmp);
+        return Err(e.into());
     }
-    fs::rename(&tmp, path)?;
     Ok(())
 }
 
@@ -310,8 +320,8 @@ pub fn read_location_file_from(exe_dir: &Path) -> Result<Option<PathBuf>, String
     if !file.exists() {
         return Ok(None);
     }
-    let text = fs::read_to_string(&file)
-        .map_err(|e| format!("Could not read data_location.json: {e}"))?;
+    let text =
+        fs::read_to_string(&file).map_err(|e| format!("Could not read data_location.json: {e}"))?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| format!("data_location.json is not valid JSON: {e}"))?;
     let raw = value
@@ -319,7 +329,9 @@ pub fn read_location_file_from(exe_dir: &Path) -> Result<Option<PathBuf>, String
         .and_then(|v| v.as_str())
         .map(str::trim)
         .filter(|v| !v.is_empty())
-        .ok_or_else(|| "data_location.json is missing a non-empty 'data_root' field.".to_string())?;
+        .ok_or_else(|| {
+            "data_location.json is missing a non-empty 'data_root' field.".to_string()
+        })?;
     let path = PathBuf::from(raw);
     Ok(Some(absolutize(&path, exe_dir)))
 }
@@ -468,8 +480,14 @@ mod tests {
 
     #[test]
     fn inside_checks_are_case_insensitive_and_component_aware() {
-        assert!(is_inside(Path::new(r"D:\Data\sub\file.db"), Path::new(r"d:\data")));
-        assert!(!is_inside(Path::new(r"D:\Data2\file.db"), Path::new(r"D:\Data")));
+        assert!(is_inside(
+            Path::new(r"D:\Data\sub\file.db"),
+            Path::new(r"d:\data")
+        ));
+        assert!(!is_inside(
+            Path::new(r"D:\Data2\file.db"),
+            Path::new(r"D:\Data")
+        ));
         assert!(is_inside(Path::new(r"D:\Data"), Path::new(r"D:\Data")));
     }
 
@@ -480,7 +498,10 @@ mod tests {
             Path::new(r"D:\Data\..\smoke-external\dct-tasks.csv"),
             Path::new(r"D:\Data")
         ));
-        assert!(!is_inside(Path::new(r"D:\Data\..\Data2"), Path::new(r"D:\Data")));
+        assert!(!is_inside(
+            Path::new(r"D:\Data\..\Data2"),
+            Path::new(r"D:\Data")
+        ));
         // `..` that stays inside the root is still inside.
         assert!(is_inside(
             Path::new(r"D:\Data\sub\..\exports\file.json"),

@@ -45,7 +45,11 @@ pub enum RuntimeMode {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "status",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum BootstrapState {
     Setup {
         default_root: String,
@@ -90,7 +94,6 @@ pub struct RetryResult {
 pub struct Inner {
     pub mode: RuntimeMode,
     pub bootstrap_root: PathBuf,
-    pub configured_root: Option<PathBuf>,
     pub settings: Settings,
     pub db: Option<Database>,
     pub last_main_bounds_save: Option<Instant>,
@@ -117,9 +120,9 @@ impl AppState {
     }
 
     pub fn lock(&self) -> Result<std::sync::MutexGuard<'_, Inner>, AppError> {
-        self.inner
-            .lock()
-            .map_err(|_| AppError::other("The application state lock was poisoned. Please restart the app."))
+        self.inner.lock().map_err(|_| {
+            AppError::other("The application state lock was poisoned. Please restart the app.")
+        })
     }
 
     pub fn with_db<T>(
@@ -183,6 +186,8 @@ impl AppState {
 }
 
 pub fn emit_tasks_changed(app: &AppHandle) {
+    crate::commands::analytics::invalidate();
+    crate::reminders::wake();
     if let Err(error) = app.emit(TASKS_CHANGED_EVENT, ()) {
         logger::warn(format!("Could not emit tasks-changed: {error}"));
     }
@@ -198,40 +203,40 @@ fn local_today_string() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
-/// Removes a first-run bootstrap-only DCT_Data folder after the user has chosen another root.
-fn cleanup_bootstrap_leftover(default_root: &Path, active_root: &Path) {
-    if paths::same_path(default_root, active_root) || !default_root.is_dir() {
-        return;
-    }
-    if default_root.join(paths::DB_FILE_NAME).exists()
-        || paths::settings_path(default_root).exists()
-        || default_root.join("backups").exists()
-        || default_root.join("exports").exists()
-    {
-        return;
-    }
-    let Ok(entries) = fs::read_dir(default_root) else {
+/// Only clean profiles with both a UUID directory and a matching ownership marker.
+pub fn cleanup_profiles(exe: &Path, keep: Option<&Path>) {
+    let Ok(entries) = fs::read_dir(exe) else {
         return;
     };
-    let mut safe = true;
     for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if !matches!(name.as_str(), "webview" | "logs" | "tmp") {
-            safe = false;
-            break;
+        let dir = entry.path();
+        if Some(dir.as_path()) == keep || dir.is_symlink() {
+            continue;
         }
-    }
-    if safe {
-        if let Err(error) = fs::remove_dir_all(default_root) {
-            logger::warn(format!(
-                "Could not remove the first-run fallback folder '{}': {error}",
-                default_root.display()
-            ));
-        } else {
-            logger::info(format!(
-                "Removed first-run fallback folder '{}'",
-                default_root.display()
-            ));
+        let Some(id) = dir
+            .file_name()
+            .and_then(|s| s.to_str())
+            .and_then(|s| s.strip_prefix(".dct-setup-"))
+        else {
+            continue;
+        };
+        if uuid::Uuid::parse_str(id).is_ok()
+            && fs::read_to_string(dir.join(".owner")).is_ok_and(|s| s == id)
+        {
+            let profile = dir.join("webview");
+            if profile.exists() && fs::remove_dir_all(&profile).is_err() {
+                for _ in 0..10 {
+                    thread::sleep(Duration::from_millis(100));
+                    if fs::remove_dir_all(&profile).is_ok() {
+                        break;
+                    }
+                }
+                if profile.exists() {
+                    continue;
+                }
+            }
+            let _ = fs::remove_file(dir.join(".owner"));
+            let _ = fs::remove_dir(dir);
         }
     }
 }
@@ -285,7 +290,9 @@ fn corrupt_inner(root: &Path, detail: String) -> (Inner, PathBuf) {
     let _ = paths::ensure_layout(root);
     let _ = paths::set_data_root(root);
     logger::init(&root.join("logs"));
-    logger::error(format!("Database integrity/open failure at startup: {detail}"));
+    logger::error(format!(
+        "Database integrity/open failure at startup: {detail}"
+    ));
     (
         Inner {
             mode: RuntimeMode::Corrupt {
@@ -293,7 +300,6 @@ fn corrupt_inner(root: &Path, detail: String) -> (Inner, PathBuf) {
                 detail,
             },
             bootstrap_root: root.to_path_buf(),
-            configured_root: Some(root.to_path_buf()),
             settings: Settings::default(),
             db: None,
             last_main_bounds_save: None,
@@ -304,7 +310,11 @@ fn corrupt_inner(root: &Path, detail: String) -> (Inner, PathBuf) {
 }
 
 /// Resolves the data folder and prepares state before any window is created.
-pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Result<AppState, AppError> {
+pub fn startup(
+    exe_dir: PathBuf,
+    args: &[String],
+    env_value: Option<&str>,
+) -> Result<AppState, AppError> {
     let default_root = paths::absolutize(&exe_dir.join(paths::DEFAULT_DATA_DIR_NAME), &exe_dir);
 
     let candidate = match paths::resolve_candidate(args, env_value, &exe_dir) {
@@ -322,7 +332,6 @@ pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Re
                     exe_dir: exe_dir.to_string_lossy().to_string(),
                 },
                 bootstrap_root: default_root.clone(),
-                configured_root: None,
                 settings: Settings::default(),
                 db: None,
                 last_main_bounds_save: None,
@@ -352,7 +361,6 @@ pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Re
                     data_root: root.to_string_lossy().to_string(),
                 },
                 bootstrap_root: root.clone(),
-                configured_root: Some(root),
                 settings: parts.settings,
                 db: Some(parts.db),
                 last_main_bounds_save: None,
@@ -375,7 +383,6 @@ pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Re
                     exe_dir: exe_dir.to_string_lossy().to_string(),
                 },
                 bootstrap_root: default_root.clone(),
-                configured_root: None,
                 settings: Settings::default(),
                 db: None,
                 last_main_bounds_save: None,
@@ -401,7 +408,6 @@ pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Re
                     exe_dir: exe_dir.to_string_lossy().to_string(),
                 },
                 bootstrap_root: default_root.clone(),
-                configured_root: Some(root),
                 settings: Settings::default(),
                 db: None,
                 last_main_bounds_save: None,
@@ -422,7 +428,6 @@ pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Re
                     exe_dir: exe_dir.to_string_lossy().to_string(),
                 },
                 bootstrap_root: default_root.clone(),
-                configured_root: Some(root),
                 settings: Settings::default(),
                 db: None,
                 last_main_bounds_save: None,
@@ -437,22 +442,16 @@ pub fn startup(exe_dir: PathBuf, args: &[String], env_value: Option<&str>) -> Re
     let _ = paths::set_data_root(&root);
     logger::init(&root.join("logs"));
     match open_and_prepare(&root) {
-        Ok(parts) => {
-            if source == RootSource::LocationFile {
-                cleanup_bootstrap_leftover(&default_root, &root);
-            }
-            Ok(AppState::new(Inner {
-                mode: RuntimeMode::Ready {
-                    data_root: root.to_string_lossy().to_string(),
-                },
-                bootstrap_root: root.clone(),
-                configured_root: Some(root),
-                settings: parts.settings,
-                db: Some(parts.db),
-                last_main_bounds_save: None,
-                last_widget_bounds_save: None,
-            }))
-        }
+        Ok(parts) => Ok(AppState::new(Inner {
+            mode: RuntimeMode::Ready {
+                data_root: root.to_string_lossy().to_string(),
+            },
+            bootstrap_root: root.clone(),
+            settings: parts.settings,
+            db: Some(parts.db),
+            last_main_bounds_save: None,
+            last_widget_bounds_save: None,
+        })),
         Err(error @ AppError::Corrupt(_)) => {
             let (inner, _) = corrupt_inner(&root, error.to_string());
             Ok(AppState::new(inner))
@@ -525,49 +524,6 @@ pub fn schedule_failure_relaunch(app: AppHandle, delay_before_spawn: Duration) {
     });
 }
 
-/// Sets up the active database in place when the default next-to-exe folder is chosen.
-fn activate_default_root_in_place(app: &AppHandle, default_root: &Path) -> Result<(), AppError> {
-    if default_root.exists() && !default_root.is_dir() {
-        return Err(AppError::validation(
-            "The default data path exists but is not a folder.",
-        ));
-    }
-    paths::ensure_layout(default_root)?;
-    paths::remove_location_file()?;
-    let _ = paths::set_data_root(default_root);
-    logger::init(&default_root.join("logs"));
-
-    let had_notice = {
-        let state = app.state::<AppState>();
-        let mut inner = state.lock()?;
-        // Drop any corrupt/old handle before reopening.
-        inner.db = None;
-        inner.settings.migration_notice.clone()
-    };
-    let _ = had_notice;
-
-    let parts = open_and_prepare(default_root)?;
-    {
-        let state = app.state::<AppState>();
-        let mut inner = state.lock()?;
-        inner.mode = RuntimeMode::Ready {
-            data_root: default_root.to_string_lossy().to_string(),
-        };
-        inner.bootstrap_root = default_root.to_path_buf();
-        inner.configured_root = Some(default_root.to_path_buf());
-        inner.settings = parts.settings;
-        inner.db = Some(parts.db);
-    }
-    logger::info(format!(
-        "Activated data folder '{}'",
-        default_root.display()
-    ));
-    emit_tasks_changed(app);
-    let settings = app.state::<AppState>().lock()?.settings.clone();
-    emit_settings_changed(app, &settings);
-    Ok(())
-}
-
 /// First-run setup and "choose another folder" both call this.
 /// A custom folder is initialised, recorded in data_location.json, and the app relaunches.
 pub fn initialize_root(
@@ -597,14 +553,6 @@ pub fn initialize_root(
     }
 
     let is_default = paths::same_path(&target, &default_root);
-    if is_default {
-        activate_default_root_in_place(app, &default_root)?;
-        let state = app.state::<AppState>().bootstrap_state()?;
-        return Ok(InitResult {
-            relaunch_required: false,
-            state,
-        });
-    }
 
     if paths::is_drive_root(&target) {
         return Err(AppError::validation(
@@ -615,12 +563,12 @@ pub fn initialize_root(
     // Initialise the chosen folder. If it is a previous DCT data folder its app.db and
     // settings are attached; if it is empty a new database and default settings are created.
     paths::ensure_layout(&target)?;
-    let db_existing = target.join(paths::DB_FILE_NAME).is_file();
-    if db_existing {
-        let probe = db::open_checked(&target.join(paths::DB_FILE_NAME))
-            .map_err(|e| AppError::validation(format!(
-                "The folder already contains an app.db that cannot be opened safely: {e}"
-            )))?;
+    {
+        let probe = db::open_checked(&target.join(paths::DB_FILE_NAME)).map_err(|e| {
+            AppError::validation(format!(
+                "The folder cannot safely open or create app.db: {e}"
+            ))
+        })?;
         drop(probe);
     }
     let settings_path = paths::settings_path(&target);
@@ -630,7 +578,11 @@ pub fn initialize_root(
 
     // Write the single allowed bootstrap file last; until this succeeds the app keeps its
     // previous configuration.
-    paths::write_location_file(&target)?;
+    if is_default {
+        paths::remove_location_file()?;
+    } else {
+        paths::write_location_file(&target)?;
+    }
 
     let state = app.state::<AppState>().bootstrap_state()?;
     schedule_success_relaunch(app.clone(), Duration::from_millis(350));
@@ -646,7 +598,9 @@ pub fn retry_data_root(app: &AppHandle) -> Result<RetryResult, AppError> {
     let configured_root = {
         let mut inner = state.lock()?;
         match &inner.mode {
-            RuntimeMode::Missing { configured_root, .. } => {
+            RuntimeMode::Missing {
+                configured_root, ..
+            } => {
                 let root = PathBuf::from(configured_root);
                 let has_db = root.is_dir() && root.join(paths::DB_FILE_NAME).is_file();
                 if !has_db {
