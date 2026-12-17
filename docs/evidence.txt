@@ -818,3 +818,247 @@ PASS daily-consistency-tracker.exe 5417984 bytes 027490991c4109f9424cf37cdcdfcbe
 PASS ZIP daily-consistency-tracker.exe 5417984 bytes
 PASS ZIP WebView2Runtime/msedgewebview2.exe 4801392 bytes
 PASS ZIP README.txt 170 bytes
+
+===== Widget percentage fix · supersedes previous package hashes =====
+
+----- ring-before -----
+> node scripts/screens.mjs ring-before (baseline c82a45b executable)
+ring-before 1409 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-g4vUAv मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-g4vUAv\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-g4vUAv',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+complete
+Minimum label clearance in CSS pixels -6.447061490658246
+mini
+PASS completion, mini, undo and re-completion
+
+----- ring-lint -----
+> npm run lint
+> daily-consistency-tracker@1.0.0 lint
+> eslint .
+
+lint exit 0
+
+----- ring-ui -----
+> npm run test:ui
+> daily-consistency-tracker@1.0.0 test:ui
+> playwright test
+
+[WebServer] (node:3984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 27 tests using 1 worker
+
+(node:13980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\app.spec.mjs:17:2 › today (2.8s)
+  ok  2 tests\app.spec.mjs:17:2 › upcoming (2.0s)
+  ok  3 tests\app.spec.mjs:17:2 › overdue (1.9s)
+  ok  4 tests\app.spec.mjs:17:2 › all (2.0s)
+  ok  5 tests\app.spec.mjs:17:2 › completed (2.0s)
+  ok  6 tests\app.spec.mjs:17:2 › category/Work (1.9s)
+  ok  7 tests\app.spec.mjs:17:2 › analytics (5.5s)
+  ok  8 tests\app.spec.mjs:17:2 › settings (2.3s)
+  ok  9 tests\app.spec.mjs:17:2 › help (1.9s)
+  ok 10 tests\app.spec.mjs:17:2 › setup (2.1s)
+  ok 11 tests\app.spec.mjs:17:2 › missing (1.9s)
+  ok 12 tests\app.spec.mjs:17:2 › corrupt (1.9s)
+  ok 13 tests\app.spec.mjs:17:2 › widget (2.0s)
+  ok 14 tests\app.spec.mjs:17:2 › editor (2.4s)
+  ok 15 tests\app.spec.mjs:26:2 › layout 1 (1.2s)
+  ok 16 tests\app.spec.mjs:26:2 › layout 1.25 (1.2s)
+  ok 17 tests\app.spec.mjs:26:2 › layout 1.5 (1.2s)
+  ok 18 tests\app.spec.mjs:26:2 › layout 2 (1.2s)
+  ok 19 tests\app.spec.mjs:42:2 › completed widget ring 1 (980ms)
+  ok 20 tests\app.spec.mjs:64:2 › mini widget 1 (948ms)
+  ok 21 tests\app.spec.mjs:42:2 › completed widget ring 1.25 (994ms)
+  ok 22 tests\app.spec.mjs:64:2 › mini widget 1.25 (941ms)
+  ok 23 tests\app.spec.mjs:42:2 › completed widget ring 1.5 (988ms)
+  ok 24 tests\app.spec.mjs:64:2 › mini widget 1.5 (936ms)
+  ok 25 tests\app.spec.mjs:42:2 › completed widget ring 2 (963ms)
+  ok 26 tests\app.spec.mjs:64:2 › mini widget 2 (945ms)
+  ok 27 tests\app.spec.mjs:80:1 › midnight and missed timer after resume (987ms)
+
+  27 passed (51.0s)
+
+----- ring-build -----
+> npm run tauri build
+> daily-consistency-tracker@1.0.0 tauri
+> tauri build
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> daily-consistency-tracker@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v6.1.0 building for production...
+transforming...
+✓ 476 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:   0.30 kB
+dist/assets/index-CcNwRbb6.css   49.23 kB │ gzip:   9.95 kB
+dist/assets/index-BzI1ph_M.js   751.90 kB │ gzip: 212.98 kB
+✓ built in 4.15s
+   Compiling daily-consistency-tracker v1.0.0 (D:\todo_app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 3m 20s
+       Built application at: D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe
+        Info Patching D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe with bundle type information: nsis
+        Info Target: x64
+     Running makensis to produce D:\todo_app\src-tauri\target\release\bundle\nsis\Daily Consistency Tracker_1.0.0_x64-setup.exe
+    Finished 1 bundle at:
+        D:\todo_app\src-tauri\target\release\bundle\nsis\Daily Consistency Tracker_1.0.0_x64-setup.exe (2.13 MiB)
+
+----- ring-after -----
+> node scripts/screens.mjs ring-after
+ring-after 1011 {
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-FOXKYD मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-FOXKYD\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-FOXKYD',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+complete
+Minimum label clearance in CSS pixels 2.920935336797502
+mini
+PASS completion, mini, undo and re-completion
+
+----- ring-wd -----
+> node scripts/webdriver.mjs .verify/edge/msedgedriver.exe
+[ 'main', 'widget' ]
+PASS main → widget → main
+
+----- ring-portable -----
+> pwsh scripts/verify-portable.ps1 -CheckSetup
+Verifying portable build: D:\todo_app\src-tauri\target\release\daily-consistency-tracker.exe
+Workspace: E:\AI-Apps\AndroidStudioData\Temp\dct-verify-caef3210
+
+Run 1: --data-dir (explicit data root, exe in its own folder)
+-> --data-dir smoke
+  [PASS] --data-dir smoke - process exit code 0
+  [PASS] --data-dir smoke - smoke session ok
+  [PASS] --data-dir - data root is the expected folder
+  [PASS] --data-dir - app.db exists in the data folder
+  [PASS] --data-dir - settings.json exists in the data folder
+  [PASS] --data-dir - webview/ exists in the data folder
+  [PASS] --data-dir - webview/ received app data
+  [PASS] --data-dir - backups/ exists in the data folder
+  [PASS] --data-dir - backups/ received app data
+  [PASS] --data-dir - exports/ exists in the data folder
+  [PASS] --data-dir - exports/ received app data
+  [PASS] --data-dir - logs/ exists in the data folder
+  [PASS] --data-dir - logs/ received app data
+  [PASS] --data-dir - WebView2 profile lives inside the data folder
+  [PASS] --data-dir - tmp/ is empty after exit
+  [PASS] --data-dir - at least one backup exists
+  [PASS] --data-dir - JSON/CSV exports were written to exports/
+  [PASS] --data-dir - report dataRoot matches
+  [PASS] --data-dir - nothing was created next to the executable
+  [PASS] --data-dir - no smoke-result.json leaked into the data folder
+
+Run 2: DCT_DATA_DIR (environment variable)
+-> DCT_DATA_DIR smoke
+  [PASS] DCT_DATA_DIR smoke - process exit code 0
+  [PASS] DCT_DATA_DIR smoke - smoke session ok
+  [PASS] DCT_DATA_DIR - data root is the expected folder
+  [PASS] DCT_DATA_DIR - app.db exists in the data folder
+  [PASS] DCT_DATA_DIR - settings.json exists in the data folder
+  [PASS] DCT_DATA_DIR - webview/ exists in the data folder
+  [PASS] DCT_DATA_DIR - webview/ received app data
+  [PASS] DCT_DATA_DIR - backups/ exists in the data folder
+  [PASS] DCT_DATA_DIR - backups/ received app data
+  [PASS] DCT_DATA_DIR - exports/ exists in the data folder
+  [PASS] DCT_DATA_DIR - exports/ received app data
+  [PASS] DCT_DATA_DIR - logs/ exists in the data folder
+  [PASS] DCT_DATA_DIR - logs/ received app data
+  [PASS] DCT_DATA_DIR - WebView2 profile lives inside the data folder
+  [PASS] DCT_DATA_DIR - tmp/ is empty after exit
+  [PASS] DCT_DATA_DIR - at least one backup exists
+  [PASS] DCT_DATA_DIR - JSON/CSV exports were written to exports/
+  [PASS] DCT_DATA_DIR - nothing was created next to the executable
+
+Run 3: zero-footprint mode (exe inside the data folder)
+-> zero-footprint smoke
+  [PASS] zero-footprint smoke - process exit code 0
+  [PASS] zero-footprint smoke - smoke session ok
+  [PASS] zero-footprint - data root is the expected folder
+  [PASS] zero-footprint - app.db exists in the data folder
+  [PASS] zero-footprint - settings.json exists in the data folder
+  [PASS] zero-footprint - webview/ exists in the data folder
+  [PASS] zero-footprint - webview/ received app data
+  [PASS] zero-footprint - backups/ exists in the data folder
+  [PASS] zero-footprint - backups/ received app data
+  [PASS] zero-footprint - exports/ exists in the data folder
+  [PASS] zero-footprint - exports/ received app data
+  [PASS] zero-footprint - logs/ exists in the data folder
+  [PASS] zero-footprint - logs/ received app data
+  [PASS] zero-footprint - WebView2 profile lives inside the data folder
+  [PASS] zero-footprint - tmp/ is empty after exit
+  [PASS] zero-footprint - at least one backup exists
+  [PASS] zero-footprint - JSON/CSV exports were written to exports/
+  [PASS] zero-footprint - no data_location.json bootstrap file was needed
+
+setup 6054 {
+  status: 'setup',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-bwmIsX\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-bwmIsX'
+}
+first
+Crash cleanup passed
+After setup [ 'data_location.json', 'tracker.exe' ]
+{
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-bwmIsX मेरा डेटा ñ',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-bwmIsX\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-bwmIsX',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+  [PASS] Setup crash recovery and setup folder inventory
+default 928 {
+  status: 'setup',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-rRsG7F\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-rRsG7F'
+}
+first
+Crash cleanup passed
+After setup [ 'DCT_Data', 'tracker.exe' ]
+{
+  status: 'ready',
+  dataRoot: 'D:\\todo_app\\.verify\\ui-rRsG7F\\DCT_Data',
+  defaultRoot: 'D:\\todo_app\\.verify\\ui-rRsG7F\\DCT_Data',
+  exeDir: 'D:\\todo_app\\.verify\\ui-rRsG7F',
+  pendingOldFolder: null,
+  migrationNotice: null
+}
+  [PASS] Setup crash recovery and default folder inventory
+Run 4: OS footprint snapshot
+  [PASS] no new AppData folders or HKCU\Software keys named after the app
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Roaming\com.dailyconsistency.tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Roaming\Daily Consistency Tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Roaming\daily-consistency-tracker
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Local\com.dailyconsistency.tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Local\Daily Consistency Tracker
+  [PASS] not created by the app: %USERPROFILE%\AppData\Local\daily-consistency-tracker
+  [INFO] already existed before the run (left untouched): %USERPROFILE%\AppData\Local\com.dailyconsistency.tracker\EBWebView
+
+PORTABLE VERIFICATION PASSED: 63 checks.
+
+----- ring-installer -----
+> pwsh scripts/verify-installer.ps1
+PASS generated NSIS script uses currentUser and disables the recursive application-data deletion branch before uninstall.
+
+----- ring-artifacts -----
+> npm run build:offline -- -Cab .verify/runtime.cab followed by SHA256 comparison and ZIP inspection
+PASS Daily Consistency Tracker_1.0.0_x64-setup.exe 2237651 bytes 97e236730b93055bd551c8f60de388792cbb2b578adbd31bf1da8e2415c3b27c
+PASS Daily-Consistency-Tracker-offline-x64.zip 440850132 bytes 4656817f14872e59a42662d68ba38e6a7ebf38042353237ef7306c61de860221
+PASS daily-consistency-tracker.exe 5429248 bytes ca958718a448d9fb2507caf58fc5e1a0bf7415d31dadfd7ae702b87e34dece48
+PASS ZIP daily-consistency-tracker.exe 5429248 bytes
+PASS ZIP WebView2Runtime/msedgewebview2.exe 4801392 bytes
+PASS ZIP README.txt 170 bytes

@@ -2,6 +2,12 @@
 
 Local release candidate. The full production gates remain open. The [command transcripts](evidence.txt) are grouped by the short names in the tables. See [screenshots](screenshots/), [repeatable checks and handoff](VERIFICATION.md) and [signing](SIGNING.md). The source inventory is available with `git diff --name-status 0fb0940 HEAD`.
 
+## Widget update · 100% completion
+
+[Before](screenshots/ring-before-complete.png) · [After](screenshots/ring-after-complete.png) · [Mini](screenshots/ring-after-mini.png)
+
+The widget uses 14 px tabular digits inside a 52 px circle with a 4 px stroke. The previous 20 px text crossed the stroke. Other pages retain their font sizes. New Playwright checks measure the corners of the label against the inner circle at four browser scale factors. The release test completes a task, switches to mini and back, reopens the task and completes it again. See the ring sections at the end of [evidence.txt](evidence.txt) for the latest 27 UI tests, native checks, package sizes and hashes. The original measurements and package sizes below describe the earlier build at c82a45b.
+
 ## A · Functional work
 
 | Item | Status | Changes and primary files | Local evidence |

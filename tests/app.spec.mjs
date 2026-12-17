@@ -2,13 +2,13 @@ import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 const report=JSON.parse(fs.readFileSync('tests/report.json'));
-async function start(page,route){
- await page.addInitScript(({report,route})=>{
+async function start(page,route,tasks=[]){
+ await page.addInitScript(({report,route,tasks})=>{
  const widget=route==='widget'||route==='mini';
  const settings={theme:'light',widget:{mini:route==="mini",visible:true,transparent:true,pinned:true},toastSeconds:20,streakThreshold:100,freezeDaysPerMonth:0,window:{}};
  const state={status:['setup','missing','corrupt'].includes(route)?route:'ready',backups:[],configuredRoot:'D:/Missing',dataRoot:'D:/Tracker',defaultRoot:'D:/Default',reason:'Folder missing',detail:'Integrity check failed'};
- window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:widget?'widget':'main'}},transformCallback:()=>1,invoke:async cmd=>({get_bootstrap_state:state,list_tasks:[],get_settings:settings,get_analytics:report,sample_status:0,list_backups:[],legacy:null}[cmd]??null)}
- },{report,route});
+ window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:widget?'widget':'main'}},transformCallback:()=>1,invoke:async cmd=>({get_bootstrap_state:state,list_tasks:tasks,get_settings:settings,get_analytics:report,sample_status:0,list_backups:[],legacy:null}[cmd]??null)}
+ },{report,route,tasks});
  await page.goto('/#/'+route);
  await page.waitForTimeout(450);
  await expect(page.locator('body')).not.toContainText("could not load");
@@ -39,6 +39,28 @@ for(const scale of [1,1.25,1.5,2]){
 }
 
 for(const scale of [1,1.25,1.5,2]){
+ test('completed widget ring '+scale,async({browser})=>{
+  const page=await browser.newPage({viewport:{width:320,height:420},deviceScaleFactor:scale,timezoneId:'UTC'});
+  await page.clock.setFixedTime(new Date('2026-03-10T12:00:00Z'));
+  await start(page,'widget',[{
+   id:'walk',title:'Evening walk',dueDate:'2026-03-10',priority:'medium',
+   recurrence:{kind:'none'},completedAt:'2026-03-10T11:00:00Z',subtasks:[]
+  }]);
+  const ring=page.getByRole('img',{name:'Progress: 100%'});
+  await expect(ring.locator('.ring-value')).toHaveText('100%');
+  const margin=await ring.evaluate(root=>{
+   const label=root.querySelector('.ring-value').getBoundingClientRect();
+   const circle=root.querySelector('.ring-fill.complete');
+   const rect=circle.getBoundingClientRect();
+   const innerRadius=rect.width/2-Number(circle.getAttribute('stroke-width'))/2;
+   const dx=Math.max(Math.abs(label.left-rect.x-rect.width/2),Math.abs(label.right-rect.x-rect.width/2));
+   const dy=Math.max(Math.abs(label.top-rect.y-rect.height/2),Math.abs(label.bottom-rect.y-rect.height/2));
+   return innerRadius-Math.hypot(dx,dy);
+  });
+  expect(margin).toBeGreaterThan(1);
+  await page.close();
+ });
+
  test('mini widget '+scale,async({browser})=>{
   const page=await browser.newPage({viewport:{width:160,height:80},deviceScaleFactor:scale});
   await start(page,'mini');

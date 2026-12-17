@@ -115,6 +115,11 @@ html.widget-root body {
   border-radius: 13px;
 }
 
+.widget-ring {
+  --ring-value-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 .widget-streak {
   flex: 1;
   min-width: 0;

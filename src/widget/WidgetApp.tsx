@@ -215,8 +215,8 @@ export function WidgetApp() {
             </div>
             <Ring
               value={progress}
-              size={50}
-              stroke={5.5}
+              size={52}
+              stroke={4}
               valueText={progress === null ? "—" : `${Math.round(progress * 100)}%`}
               complete={scheduled > 0 && doneCount >= scheduled}
               className="widget-ring"

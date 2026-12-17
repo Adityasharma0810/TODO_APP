@@ -52,7 +52,7 @@ export function Ring({
         />
       </svg>
       <div className="ring-center">
-        <span className="ring-value" style={{ fontSize: size <= 44 ? 12 : size >= 96 ? 28 : 20 }}>
+        <span className="ring-value" style={{ fontSize: `var(--ring-value-size, ${size <= 44 ? 12 : size >= 96 ? 28 : 20}px)` }}>
           {text}
         </span>
         {label && size > 44 ? <span className="ring-label">{label}</span> : null}

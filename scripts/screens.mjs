@@ -50,7 +50,7 @@ if(mode==='stress'){
  console.log('database bytes',fs.statSync(path.join(data,'app.db')).size);
 }
 const start=Date.now();
-const child=spawn(exe,["before","after","reminder","stress","long","fixed","polish",...faults].includes(mode)?["--data-dir",data]:[],{env,stdio:"ignore"});
+const child=spawn(exe,["ring-before","ring-after","before","after","reminder","stress","long","fixed","polish",...faults].includes(mode)?["--data-dir",data]:[],{env,stdio:"ignore"});
 function kill(){if(child.exitCode===null)execFileSync("taskkill",["/F","/T","/PID",String(child.pid)],{windowsHide:true})}
 async function connect(){
  for(let i=0;i<100;i++){
@@ -80,7 +80,34 @@ try{
  const ipc=(cmd,args={})=>p.evaluate(([c,a])=>window.__TAURI_INTERNALS__.invoke(c,a),[cmd,args]);
  await p.waitForFunction(()=>document.body.innerText.length>100);
  console.log(mode,Date.now()-start,await ipc("get_bootstrap_state"));
- if(mode==="polish"){
+ if(mode==="ring-before"||mode==="ring-after"){
+  const w=await windowFor(browser,"widget");
+  const input=w.getByLabel("Quick add a task for today");
+  await input.fill("Evening walk");
+  await w.getByRole("button",{name:"Add task",exact:true}).click();
+  const box=w.getByRole("checkbox").first();
+  await box.click();
+  const label=w.locator(".widget-ring .ring-value");
+  await label.getByText("100%",{exact:true}).waitFor();
+  await sleep(550);
+  await shot(w,"complete");
+  const clearance=await label.evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    const circle=document.querySelector(".widget-ring .ring-fill");
+    return circle.r.baseVal.value-circle.getAttribute("stroke-width")/2-Math.hypot(rect.width,rect.height)/2;
+  });
+  console.log("Minimum label clearance in CSS pixels",clearance);
+  if(mode==="ring-after"&&clearance<1)throw Error("Percentage too close to ring");
+  await w.getByLabel("Switch to mini widget").click();
+  await w.getByText("1/1 done").waitFor();
+  await shot(w,"mini");
+  await w.getByLabel("Expand widget").click();
+  await box.click();
+  await label.getByText("0%",{exact:true}).waitFor();
+  await box.click();
+  await label.getByText("100%",{exact:true}).waitFor();
+  console.log("PASS completion, mini, undo and re-completion");
+ }else if(mode==="polish"){
   const bar=p.locator("#quick-add-input");
   await bar.fill("Study tomorrow !high #Books");await shot(p,"phrase");await bar.press("Enter");
   await sleep(500);
