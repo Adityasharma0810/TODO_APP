@@ -1,14 +1,20 @@
 name: Release Windows
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     tags: ["v*"]
 permissions:
   contents: read
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/build-windows.yml
   publish:
     needs: build
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: windows-latest
     permissions:
       contents: write
@@ -69,5 +75,27 @@ jobs:
             if($env:METHOD -ne 'unsigned' -and (Get-AuthenticodeSignature $file).Status -ne 'Valid'){throw "Invalid signature"}
             "$((Get-FileHash $file).Hash.ToLower())  $($file.Name)" >> SHA256SUMS.txt
           }
-          $assets=$files.Name
-          gh release create $env:GITHUB_REF_NAME @assets SHA256SUMS.txt --verify-tag --generate-notes
+          $assets = @($files.Name) + 'SHA256SUMS.txt'
+          $preview = $env:GITHUB_REF -eq 'refs/heads/main'
+          $tag = if ($preview) { 'windows-preview' } else { $env:GITHUB_REF_NAME }
+          if ($preview) {
+            $head = gh api "repos/$env:GH_REPO/commits/main" --jq '.sha'
+            if ($LASTEXITCODE) { throw "Cannot verify main" }
+            if ($head -ne $env:GITHUB_SHA) { Write-Host "Skipping superseded commit"; exit 0 }
+            $notes = "Windows x64 build of $env:GITHUB_SHA. Download daily-consistency-tracker.exe for portable use or the setup EXE to install. Verify the download using SHA256SUMS.txt."
+          }
+          gh release view $tag --json id *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE) { throw "Release upload failed" }
+            if ($preview) {
+              gh api --method PATCH "repos/$env:GH_REPO/git/refs/tags/$tag" -f "sha=$env:GITHUB_SHA" -F force=true --silent
+              if ($LASTEXITCODE) { throw "Preview tag update failed" }
+              gh release edit $tag --notes $notes --prerelease
+            }
+          } elseif ($preview) {
+            gh release create $tag @assets --target $env:GITHUB_SHA --title "Windows preview" --prerelease --notes $notes
+          } else {
+            gh release create $tag @assets --verify-tag --generate-notes
+          }
+          if ($LASTEXITCODE) { throw "Release publication failed" }

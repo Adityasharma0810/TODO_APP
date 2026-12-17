@@ -447,8 +447,9 @@ geometry (snapping/clamping).
 
 ## CI workflow
 
-`.github/workflows/build-windows.yml` runs on `windows-latest` for pushes, pull requests, version tags
-and manual dispatch:
+[Windows preview](https://github.com/Adityasharma0810/TODO_APP/releases/tag/windows-preview) tracks successful main builds. Each push to main runs Release Windows and refreshes the portable EXE, NSIS setup EXE and SHA256SUMS.txt in this single prerelease. Push a tag such as `v1.0.0` for a separate versioned release. To rebuild manually, choose Actions → Release Windows → Run workflow and select main or a version tag.
+
+Release Windows calls `.github/workflows/build-windows.yml` on `windows-latest`. Pull requests and manual Build Windows runs only test and upload workflow artifacts.
 
 1. Checkout; Node.js 22 with npm cache; stable Rust with clippy; `Swatinem/rust-cache` for `src-tauri/target`.
 2. `npm ci`, `npm run lint`, `scripts/check-forbidden-apis.ps1`, `npm run build`.
