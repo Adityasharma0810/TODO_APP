@@ -191,6 +191,11 @@ html.widget-root body {
   border-radius: 6px;
 }
 
+/* Priority badge fills should never make an open task look checked. */
+.widget-task .check:not(:checked) {
+  background: var(--bg-elevated);
+}
+
 .widget-task .check:checked::after {
   width: 9px;
   height: 5px;

@@ -1,0 +1,120 @@
+/* Keep the kitten outside the scrolling task pane, with its feet on the card. */
+.cat-mode {
+  padding-top: 5px;
+}
+.cat-pet {
+  flex: none;
+  position: relative;
+  align-self: center;
+  height: clamp(78px, 32vh, 170px);
+  aspect-ratio: 210 / 156;
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  margin-bottom: clamp(-12px, -2.6vh, -7px);
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.cat-pet canvas {
+  display: block;
+  margin: auto;
+  height: 100%;
+  width: auto;
+  pointer-events: none;
+}
+.cat-mode .widget-card {
+  min-height: 0;
+  box-shadow: 0 4px 12px #17132633;
+}
+.cat-mode .widget-header {
+  padding-block: 8px 6px;
+}
+.cat-mode .widget-body {
+  gap: 6px;
+}
+.cat-summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  font-weight: 650;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 6px 8px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+  color: var(--accent-text);
+}
+.cat-summary span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.cat-summary svg {
+  color: var(--flame);
+}
+.cat-progress {
+  flex: 1;
+  height: 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  overflow: hidden;
+}
+.cat-progress div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 300ms ease;
+}
+.cat-mini {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}
+.cat-mini .cat-pet {
+  height: 74px;
+  margin: 0 -5px 0 -2px;
+}
+.cat-badge {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 5px 4px 4px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  box-shadow: 0 2px 6px #130f2433;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cat-badge span {
+  pointer-events: none;
+}
+@media (max-width: 250px) {
+  .widget-header { gap: 3px; padding-inline: 6px; }
+  .widget-header-actions { gap: 0; }
+  .widget-icon-btn { width: 24px; padding: 0; }
+  .cat-summary { gap: 4px; font-size: 11px; padding-inline: 4px; }
+}
+/* Very short windows keep the task list accessible by scrolling the card. */
+@media (max-height: 270px) {
+  .cat-mode { flex-direction: row; align-items: center; gap: 2px; }
+  .cat-mode .cat-pet { width: min(27vw, 100px); height: auto; margin: 0; }
+  .cat-mode .widget-card { height: 100%; min-width: 0; }
+  .cat-mode .widget-header { flex-wrap: wrap; padding: 4px; gap: 2px; }
+  .cat-mode .widget-title, .cat-mode .cat-summary { display: none; }
+  .cat-mode .widget-header-actions { margin-left: auto; }
+  .cat-mode .widget-quick-add { padding: 4px; }
+  .cat-mode .widget-body { padding: 0 5px; }
+}
+@media (max-height: 270px) and (max-width: 310px) {
+  .cat-mode .widget-header-actions { gap: 0; }
+  .cat-mode .widget-icon-btn { width: 21px; padding: 0; }
+}

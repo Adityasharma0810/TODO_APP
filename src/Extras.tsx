@@ -66,7 +66,7 @@ export function Help(){
  return <article className="onboard-card" style={{margin:24,lineHeight:1.7}}>
  <h1>Help</h1><h2>Daily streaks</h2><p>Finish the scheduled share of tasks each day. In Settings you can change the threshold, choose whether empty days break your streak and allow monthly freezes.</p>
  <h2>Repeating tasks</h2><p>Choose a start date and repeat schedule. Each scheduled date has its own check mark. Give it a time and reminder offset to get an alert while the tracker runs.</p>
- <h2>Widget and shortcuts</h2><p>Drag the header to move the widget. Pin it above other windows or switch to mini mode. Press ? in the main window for shortcuts.</p>
+ <h2>Widget and shortcuts</h2><p>Drag the header to move the widget. Pin it above other windows or switch to mini mode. Use the paw button to show the black cat. Click the cat to pet it, or check off a task in the widget to see it raise a paw. Press ? in the main window for shortcuts.</p>
  <h2>Moving your data</h2><p>Use Settings to move your folder. Quit from the tray before copying it to another PC. Keep a backup on a separate drive.</p>
  <button className="btn" onClick={()=>document.querySelector<HTMLDialogElement>("dialog#about")?.showModal()}>About</button>
  <dialog id="about" className="onboard-card" style={{position:"fixed",top:"15%",overflowWrap:"anywhere"}}>

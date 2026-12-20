@@ -27,6 +27,22 @@ Match msedgedriver to the WebView2 build. The driver forwards a session attached
 
 For legacy testing close the previous app and run `cargo test --manifest-path src-tauri/Cargo.toml real_snapshot -- --ignored --nocapture`. Compare Get-FileHash for tasks.db, tasks.db-wal and tasks.db-shm before and after. This test uses a disposable destination.
 
+## Black cat widget
+
+After building, quit the tracker from the tray. Run **node scripts/screens.mjs cat** on a desktop with normal motion enabled. This uses a disposable data folder. It exercises the paw button, petting, completing and reopening tasks, mini mode, the Settings switch and the saved preference. The test samples the canvas for distinct frames during a paw reach. The browser tests exercise reduced motion and a failed save.
+
+The three WebP sheets in src/widget are bundled for offline playback. They contain 300 idle frames and 72 frames per interaction at 224 × 224 pixels. The renderer projects a jointed surface using the kitten artwork in scripts/art/kitten.png. To change the animation, use Node and FFmpeg with libwebp support on the development machine.
+
+~~~powershell
+node scripts/render-cat.mjs --proof
+node scripts/render-cat.mjs
+node scripts/verify-cat.cjs
+npm run build
+npm run test:ui
+~~~
+
+The proof command writes sample poses to .verify. The full renderer replaces the three local sheets. Verification checks that each clip varies, stays inside the canvas and retains the subject. Playback targets 30 frames per second and may skip frames when Windows throttles a window.
+
 ## Windows Sandbox
 
 Enable Windows Sandbox on a supported host and reboot. Build the offline ZIP first. Run `pwsh scripts/sandbox.ps1` from a clean workspace with no existing .verify/sandbox. The script generates a host-specific copy of tracker.wsb and exposes only the disposable test directory. Networking and clipboard redirection are disabled. In Setup select C:\Tracker\Data. Follow the console instructions, quit from the tray and inspect diff.csv and the mapped directory. Record every change and identify Windows background activity separately. Verify the actual WebView2 executable path in Task Manager. Repeat in a clean VM without Evergreen to prove independence.

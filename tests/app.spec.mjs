@@ -4,10 +4,20 @@ import fs from 'node:fs';
 const report=JSON.parse(fs.readFileSync('tests/report.json'));
 async function start(page,route,tasks=[]){
  await page.addInitScript(({report,route,tasks})=>{
- const widget=route==='widget'||route==='mini';
- const settings={theme:'light',widget:{mini:route==="mini",visible:true,transparent:true,pinned:true},toastSeconds:20,streakThreshold:100,freezeDaysPerMonth:0,window:{}};
+ const widget=route==='widget'||route==='mini'||route==='cat-mini';
+ const settings={theme:'light',widget:{cat:route==='cat-mini',mini:route.endsWith("mini"),visible:true,transparent:true,pinned:true},toastSeconds:20,streakThreshold:100,freezeDaysPerMonth:0,window:{}};
  const state={status:['setup','missing','corrupt'].includes(route)?route:'ready',backups:[],configuredRoot:'D:/Missing',dataRoot:'D:/Tracker',defaultRoot:'D:/Default',reason:'Folder missing',detail:'Integrity check failed'};
- window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:widget?'widget':'main'}},transformCallback:()=>1,invoke:async cmd=>({get_bootstrap_state:state,list_tasks:tasks,get_settings:settings,get_analytics:report,sample_status:0,list_backups:[],legacy:null}[cmd]??null)}
+ window.__TAURI_INTERNALS__={metadata:{currentWindow:{label:widget?'widget':'main'}},transformCallback:()=>1,invoke:async (cmd,args)=>{
+   if(cmd==='update_settings' && 'widgetCat' in args.patch){
+     settings.widget.cat=args.patch.widgetCat;
+     return structuredClone(settings);
+   }
+   if(cmd==='toggle_task_completion'){
+     if(window.failSave) throw new Error('Cannot save task');
+     return tasks.find(t=>t.id===args.taskId);
+   }
+   return ({get_bootstrap_state:state,list_tasks:tasks,get_settings:structuredClone(settings),get_analytics:report,sample_status:0,list_backups:[],legacy:null}[cmd]??null);
+ }}
  },{report,route,tasks});
  await page.goto('/#/'+route);
  await page.waitForTimeout(450);
@@ -76,6 +86,79 @@ for(const scale of [1,1.25,1.5,2]){
   await page.close()
  })
 }
+
+test('Settings switch enables and disables the black cat with a pointer',async({page})=>{
+ await start(page,'settings');
+ const toggle=page.getByRole('checkbox',{name:'Black cat companion'});
+ await toggle.click();
+ await expect(toggle).toBeChecked();
+ await toggle.click();
+ await expect(toggle).not.toBeChecked();
+});
+
+test('black cat reacts to pets and successful completions only',async({page})=>{
+ await page.setViewportSize({width:320,height:420});
+ await page.clock.setFixedTime(new Date(2026,2,10,12));
+ const task={title:'Walk',id:'one',createdAt:'2026-03-10T08:00:00Z',priority:'medium',recurrence:{kind:'none'},dueDate:'2026-03-10',completedAt:null};
+ await start(page,'widget',[task,{...task,id:'two',title:'Study',completedAt:'2026-03-10T09:00:00Z'}]);
+ const toggle=page.getByRole('button',{name:'Black cat companion'});
+ const cat=page.getByRole('button',{name:'Pet the black cat'});
+ await expect(cat).toHaveCount(0);
+ await toggle.click();
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','idle');
+ const frame=()=>cat.locator('canvas').evaluate(canvas=>canvas.toDataURL());
+ const idle=await frame();
+ await expect.poll(frame).not.toBe(idle);
+ await cat.press('Enter');
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','pet');
+ await expect(cat.locator('svg')).toHaveCount(0);
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','idle');
+ await page.getByText('Study',{exact:true}).click();
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','idle');
+ await page.evaluate(()=>window.failSave=true);
+ await page.getByText('Walk',{exact:true}).click();
+ await expect(page.getByText(/Cannot save task/)).toBeVisible();
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','idle');
+ await page.evaluate(()=>window.failSave=false);
+ await page.getByRole('checkbox',{name:'Mark Walk as done'}).click();
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','celebrate');
+ const paw=await frame();
+ await expect.poll(frame).not.toBe(paw);
+ await expect(cat.locator('canvas')).toHaveAttribute('data-mood','idle');
+ await toggle.click();
+ await expect(cat).toHaveCount(0);
+ await expect(page.locator('.widget-ring')).toBeVisible();
+});
+
+test('cat mini respects reduced motion and keeps the expand button accessible',async({page})=>{
+ await page.setViewportSize({width:160,height:80});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await start(page,'cat-mini');
+ const cat=page.getByRole('button',{name:'Pet the black cat'});
+ await cat.click();
+ const canvas=cat.locator('canvas');
+ await expect(canvas).toHaveAttribute('data-mood','pet');
+ const still=await canvas.evaluate(el=>el.toDataURL());
+ await page.waitForTimeout(350);
+ expect(await canvas.evaluate(el=>el.toDataURL())).toBe(still);
+ await page.getByRole('button',{name:'Expand widget'}).click({trial:true});
+});
+
+test('cat layout stays usable in short windows and at high DPI',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:320,height:420},deviceScaleFactor:2});
+ const page=await context.newPage();
+ await start(page,'widget');
+ await page.getByRole('button',{name:'Black cat companion'}).click();
+ const {violations}=await new AxeBuilder({page}).analyze();
+ expect(violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>v.id)).toEqual([]);
+ for(const [width,height] of [[220,120],[220,271],[320,420],[480,700]]){
+  await page.setViewportSize({width,height});
+  await page.getByRole('button',{name:'Pet the black cat'}).click({trial:true});
+  await page.getByRole('button',{name:'Black cat companion'}).click({trial:true});
+  expect(await page.locator('.widget-card').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ }
+ await context.close();
+});
 
 test('midnight and missed timer after resume',async({browser})=>{
  const page=await browser.newPage({timezoneId:'America/New_York',viewport:{width:1200,height:740}});

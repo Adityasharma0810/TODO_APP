@@ -71,9 +71,11 @@ export function useTaskMutations() {
           recurring ? occurrence.date : null,
           !occurrence.done,
         );
+        return true;
       } catch (error) {
         showToast({ kind: "error", message: errorMessage(error) });
         await refreshTasks();
+        return false;
       }
     },
     [showToast, refreshTasks],

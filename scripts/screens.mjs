@@ -50,7 +50,7 @@ if(mode==='stress'){
  console.log('database bytes',fs.statSync(path.join(data,'app.db')).size);
 }
 const start=Date.now();
-const child=spawn(exe,["ring-before","ring-after","before","after","reminder","stress","long","fixed","polish",...faults].includes(mode)?["--data-dir",data]:[],{env,stdio:"ignore"});
+const child=spawn(exe,["cat","ring-before","ring-after","before","after","reminder","stress","long","fixed","polish",...faults].includes(mode)?["--data-dir",data]:[],{env,stdio:"ignore"});
 function kill(){if(child.exitCode===null)execFileSync("taskkill",["/F","/T","/PID",String(child.pid)],{windowsHide:true})}
 async function connect(){
  for(let i=0;i<100;i++){
@@ -80,7 +80,76 @@ try{
  const ipc=(cmd,args={})=>p.evaluate(([c,a])=>window.__TAURI_INTERNALS__.invoke(c,a),[cmd,args]);
  await p.waitForFunction(()=>document.body.innerText.length>100);
  console.log(mode,Date.now()-start,await ipc("get_bootstrap_state"));
- if(mode==="ring-before"||mode==="ring-after"){
+ if(mode==="cat"){
+  const w=await windowFor(browser,"widget");
+  const cat=w.getByRole("button",{name:"Pet the black cat"});
+  const switcher=w.getByRole("button",{name:"Black cat companion"});
+  // Keep the disposable test widget off the user's usual pinned corner.
+  await ipc("update_settings",{patch:{widgetPinned:false,widgetSnapCorner:"tl"}});
+  await switcher.click();
+  await cat.waitFor();
+  const saved=()=>JSON.parse(fs.readFileSync(path.join(data,"settings.json"),"utf8")).widget.cat;
+  if(!saved())throw Error("Pet preference was not saved");
+  for(const title of ["Water the plants","Read a chapter","Take a walk"]){
+   await w.getByLabel("Quick add a task for today").fill(title);
+   await w.getByRole("button",{name:"Add task",exact:true}).click();
+   await w.getByText(title,{exact:true}).waitFor();
+  }
+  const mood=kind=>w.locator('.cat-pet canvas[data-mood="'+kind+'"]').waitFor({timeout:12000});
+  await mood("idle");
+  await shot(w,"widget");
+  await cat.click();
+  await mood("pet");
+  await sleep(430);await shot(w,"nuzzle");
+  await mood("idle");
+  await w.getByRole("checkbox",{name:"Mark Water the plants as done"}).click();
+  await mood("celebrate");
+  await w.getByText("1/3 done").waitFor();
+  const distinct=w.locator(".cat-pet canvas").evaluate(canvas=>new Promise(resolve=>{
+    const context=canvas.getContext("2d");
+    const seen=new Set();
+    const start=performance.now();
+    function sample(){
+      const pixels=new Uint32Array(context.getImageData(0,0,canvas.width,canvas.height).data.buffer);
+      let hash=1;
+      for(let i=0;i<pixels.length;i+=13)hash=Math.imul(hash,31)^pixels[i];
+      seen.add(hash);
+      if(performance.now()-start>2400 || canvas.dataset.mood!=="celebrate")resolve(seen.size);
+      else requestAnimationFrame(sample);
+    }
+    sample();
+  }));
+  await sleep(345);await shot(w,"paw");
+  const count=await distinct;
+  console.log("Distinct sampled frames during one paw reach:",count);
+  if(count<25)throw Error("Paw animation skipped too many frames");
+  await mood("idle");
+  await w.getByText("Water the plants",{exact:true}).click();
+  await w.getByText("0/3 done").waitFor();
+  if(await cat.locator("canvas").getAttribute("data-mood")!=="idle")throw Error("Celebrated undo");
+  await w.getByText("Water the plants",{exact:true}).click();
+  await mood("celebrate");
+  await mood("idle");
+  await w.getByLabel("Switch to mini widget").click();
+  await w.getByText("1/3",{exact:true}).waitFor();
+  await mood("idle");
+  await shot(w,"mini");
+  await cat.click();
+  await mood("pet");
+  await w.getByLabel("Expand widget").click();
+  await w.getByText("1/3 done").waitFor();
+  await p.getByRole("button",{name:"Settings",exact:true}).click();
+  const setting=p.getByLabel("Black cat companion");
+  if(!await setting.isChecked())throw Error("Widget choice not synced to Settings");
+  await setting.click();
+  await w.locator(".widget-ring").waitFor();
+  if(saved())throw Error("Classic mode not saved");
+  await setting.click();
+  await cat.waitFor();
+  await switcher.click();
+  await w.locator(".widget-ring").waitFor();
+  console.log("PASS classic, cat, click, complete, reopen, repeat, mini, Settings sync, persisted choice");
+ }else if(mode==="ring-before"||mode==="ring-after"){
   const w=await windowFor(browser,"widget");
   const input=w.getByLabel("Quick add a task for today");
   await input.fill("Evening walk");

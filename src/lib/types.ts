@@ -67,6 +67,7 @@ export interface WidgetSettings {
   visible: boolean;
   pinned: boolean;
   mini: boolean;
+  cat: boolean;
   skipTaskbar: boolean;
   transparent: boolean;
   snapCorner: string | null;
@@ -108,6 +109,7 @@ export interface SettingsPatch {
   freezeDaysPerMonth?: number;
   widgetVisible?: boolean;
   widgetPinned?: boolean;
+  widgetCat?: boolean;
   widgetSkipTaskbar?: boolean;
   widgetTransparent?: boolean;
   widgetSnapCorner?: string;

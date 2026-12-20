@@ -211,7 +211,12 @@ The desktop widget is a second frameless, transparent window (label `widget`):
 
 - Shows the date, current streak flame, today's progress ring, today's task list with working checkboxes
   and a quick-add box.
-- **Pin** toggles always-on-top. **Mini mode** shrinks it to a compact 160×80 badge showing the streak and
+- Select the **paw** in the header or **Settings → Floating widget → Black cat companion** to switch
+  between the classic widget and the black kitten. The choice is saved locally. Click the kitten for
+  a slow blink and a nuzzle, or finish a task in the widget to see the kitten reach out with a paw.
+  With reduced motion enabled, reactions appear without movement. In cat mini mode, drag the progress badge to move the cat and use the arrow
+  to return to the checklist.
+- **Pin** toggles always-on-top. **Mini mode** shrinks the classic widget to a compact 160×80 badge showing the streak and
   ring; click to expand. **Hide** closes the widget (it is only hidden, never destroyed). The expand button
   opens and focuses the main window.
 - Drag the header to move it. Sizes are limited to 220×120 – 480×700 in full mode (160×80 in mini mode).

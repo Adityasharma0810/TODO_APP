@@ -866,7 +866,23 @@ export function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-text">
-                <div className="setting-title">Pin on top of other windows</div>
+                  <div className="setting-title">Black cat companion</div>
+                  <div className="setting-desc">
+                    Pet the cat with a click or finish a task to see it celebrate. Mini mode keeps
+                    the cat and your progress on the desktop.
+                  </div>
+                </div>
+                <div className="setting-control">
+                  <Toggle
+                    label="Black cat companion"
+                    checked={settings.widget.cat}
+                    onChange={(value) => void patch({ widgetCat: value }, "widget-cat")}
+                  />
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-text">
+                  <div className="setting-title">Pin on top of other windows</div>
                 <div className="setting-desc">Keeps the widget above normal windows. Applies instantly.</div>
               </div>
               <div className="setting-control">

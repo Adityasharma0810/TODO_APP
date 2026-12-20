@@ -12,6 +12,7 @@ pub struct WidgetSettings {
     pub visible: bool,
     pub pinned: bool,
     pub mini: bool,
+    pub cat: bool,
     pub skip_taskbar: bool,
     pub transparent: bool,
     pub snap_corner: Option<String>,
@@ -27,6 +28,7 @@ impl Default for WidgetSettings {
             visible: true,
             pinned: true,
             mini: false,
+            cat: false,
             skip_taskbar: true,
             transparent: true,
             snap_corner: None,
@@ -110,6 +112,7 @@ pub struct SettingsPatch {
     pub freeze_days_per_month: Option<u32>,
     pub widget_visible: Option<bool>,
     pub widget_pinned: Option<bool>,
+    pub widget_cat: Option<bool>,
     pub widget_skip_taskbar: Option<bool>,
     pub widget_transparent: Option<bool>,
     /// "none" clears the always-snap corner; otherwise tl, tr, bl or br.
@@ -206,6 +209,9 @@ impl Settings {
         if let Some(value) = patch.widget_skip_taskbar {
             self.widget.skip_taskbar = value;
         }
+        if let Some(value) = patch.widget_cat {
+            self.widget.cat = value;
+        }
         if let Some(value) = patch.widget_transparent {
             self.widget.transparent = value;
         }
@@ -274,6 +280,21 @@ mod tests {
         assert!(settings.widget.pinned);
         assert_eq!(settings.widget.width, 320.0);
         assert_eq!(settings.widget.height, 420.0);
+    }
+
+    #[test]
+    fn cat_mode_is_optional_and_survives_restarts() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let mut settings: Settings = serde_json::from_str(r#"{"widget":{"mini":true}}"#).expect("old settings");
+        assert!(!settings.widget.cat);
+        for enabled in [true, false] {
+            let patch = serde_json::from_value(serde_json::json!({"widgetCat": enabled})).expect("patch");
+            settings.apply_patch(patch).expect("valid patch");
+            settings.save(temp.path()).expect("save");
+            settings = Settings::load(temp.path());
+            assert_eq!(settings.widget.cat, enabled);
+            assert!(settings.widget.mini);
+        }
     }
 
     #[test]

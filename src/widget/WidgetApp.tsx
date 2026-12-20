@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { BlackCat, type CatActions } from "./BlackCat";
 import { FlameIcon, Icon } from "../components/icons";
 import { Ring } from "../components/ui";
 import { useAnalytics } from "../hooks/useAnalytics";
@@ -28,6 +29,11 @@ function buildWidgetToday(tasks: ReturnType<typeof useApp>["tasks"], today: stri
 export function WidgetApp() {
   const { bootstrap, bootstrapLoading, settings, tasks, today, showToast, applySettings } = useApp();
   const { toggleOccurrence } = useTaskMutations();
+  const cat = useRef<CatActions>(null);
+  const toggleTask = async (item: TaskOccurrence) => {
+    const saved = await toggleOccurrence(item);
+    if (saved && !item.done) cat.current?.celebrate();
+  };
   const { report } = useAnalytics(null, null);
   const [quickText, setQuickText] = useState("");
   const [quickBusy, setQuickBusy] = useState(false);
@@ -113,6 +119,22 @@ export function WidgetApp() {
   }
 
   if (settings.widget.mini) {
+    if (settings.widget.cat) {
+      return (
+        <div className="cat-mini" data-tauri-drag-region>
+          {settings.widget.visible && <BlackCat ref={cat} />}
+          <div className="cat-badge" data-tauri-drag-region title="Drag to move">
+            <span aria-label={doneCount + " of " + scheduled + " tasks completed today"}>
+              {scheduled === 0 ? "None due" : scheduled > 99 ? Math.round(doneCount * 100 / scheduled) + "%" : doneCount + "/" + scheduled}
+            </span>
+            <button type="button" className="widget-mini-expand" aria-label="Expand widget"
+              title="Show tasks" onClick={() => void api.setWidgetMini(false)}>
+              <Icon name="expand" size={13} />
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="widget-mini">
         <div className={settings.widget.transparent ? "widget-mini-card translucent" : "widget-mini-card"} data-tauri-drag-region title="Drag to move the widget">
@@ -150,7 +172,8 @@ export function WidgetApp() {
   }
 
   return (
-    <div className="widget-shell">
+    <div className={settings.widget.cat ? "widget-shell cat-mode" : "widget-shell"}>
+      {settings.widget.cat && settings.widget.visible && <BlackCat ref={cat} />}
       <div className={settings.widget.transparent ? "widget-card translucent" : "widget-card"}>
         <div className="widget-header" data-tauri-drag-region>
           <span className="widget-grip" data-tauri-drag-region>
@@ -160,6 +183,16 @@ export function WidgetApp() {
             Today
           </span>
           <div className="widget-header-actions">
+            <button
+              type="button"
+              className={settings.widget.cat ? "widget-icon-btn active" : "widget-icon-btn"}
+              aria-label="Black cat companion"
+              aria-pressed={settings.widget.cat}
+              title={settings.widget.cat ? "Switch to classic widget" : "Switch to black cat"}
+              onClick={() => void applySettings({ widgetCat: !settings.widget.cat })}
+            >
+              <Icon name="paw" size={16} />
+            </button>
             <button
               type="button"
               className={`widget-icon-btn ${settings.widget.pinned ? "active" : ""}`}
@@ -201,30 +234,42 @@ export function WidgetApp() {
         </div>
 
         <div className="widget-body">
-          <div className="widget-summary">
-            <div className="widget-streak">
-              <div className={`widget-flame ${streak === 0 ? "dim" : ""}`}>
-                <FlameIcon size={19} />
+          {settings.widget.cat ? (
+            <div className="cat-summary">
+              <span><FlameIcon size={15} />{streak} day{streak === 1 ? "" : "s"}</span>
+              <div className="cat-progress" aria-hidden="true">
+                <div style={{ width: (progress ?? 0) * 100 + "%" }} />
               </div>
-              <div style={{ minWidth: 0 }}>
-                <div className="widget-streak-num">
-                  {streak} day{streak === 1 ? "" : "s"}
-                </div>
-                <div className="widget-streak-label">streak</div>
-              </div>
+              <span>{scheduled ? `${doneCount}/${scheduled} done` : "None due"}</span>
             </div>
-            <Ring
-              value={progress}
-              size={52}
-              stroke={4}
-              valueText={progress === null ? "—" : `${Math.round(progress * 100)}%`}
-              complete={scheduled > 0 && doneCount >= scheduled}
-              className="widget-ring"
-            />
-          </div>
-          <div className="widget-date">
-            {dateLabel} · {scheduled > 0 ? `${doneCount} of ${scheduled} done` : "Nothing scheduled"}
-          </div>
+          ) : (
+            <>
+              <div className="widget-summary">
+                <div className="widget-streak">
+                  <div className={`widget-flame ${streak === 0 ? "dim" : ""}`}>
+                    <FlameIcon size={19} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="widget-streak-num">
+                      {streak} day{streak === 1 ? "" : "s"}
+                    </div>
+                    <div className="widget-streak-label">streak</div>
+                  </div>
+                </div>
+                <Ring
+                  value={progress}
+                  size={52}
+                  stroke={4}
+                  valueText={progress === null ? "—" : `${Math.round(progress * 100)}%`}
+                  complete={scheduled > 0 && doneCount >= scheduled}
+                  className="widget-ring"
+                />
+              </div>
+              <div className="widget-date">
+                {dateLabel} · {scheduled > 0 ? `${doneCount} of ${scheduled} done` : "Nothing scheduled"}
+              </div>
+            </>
+          )}
 
           {items.length === 0 ? (
             <div className="widget-empty">
@@ -240,14 +285,14 @@ export function WidgetApp() {
                     type="checkbox"
                     className={`check priority-${occ.task.priority}`}
                     checked={occ.done}
-                    onChange={() => void toggleOccurrence(occ)}
+                    onChange={() => void toggleTask(occ)}
                     aria-label={occ.done ? `Mark ${occ.task.title} as not done` : `Mark ${occ.task.title} as done`}
                   />
                   <button
                     type="button"
                     className="widget-task-title"
                     title={occ.task.title}
-                    onClick={() => void toggleOccurrence(occ)}
+                    onClick={() => void toggleTask(occ)}
                   >
                     {occ.task.title}
                   </button>
