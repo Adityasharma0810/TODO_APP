@@ -882,6 +882,43 @@ export function SettingsPage() {
               </div>
               <div className="setting-row">
                 <div className="setting-text">
+                  <div className="setting-title">JARVIS companion</div>
+                  <div className="setting-desc">
+                    Replace the cat or classic view with a rotating amber sphere. Click it for
+                    today’s count. The mic listens once for up to 7 seconds using Windows
+                    English (US) speech recognition. Try “status report”, “open tracker”,
+                    “mini mode”, “mute voice” or “unmute voice”.
+                  </div>
+                </div>
+                <div className="setting-control">
+                  <Toggle label="JARVIS companion" checked={settings.widget.jarvis}
+                    onChange={(value) => void patch({ widgetJarvis: value }, "widget-jarvis")} />
+                </div>
+              </div>
+              {settings.widget.jarvis && <>
+                <div className="setting-row">
+                  <div className="setting-text">
+                    <div className="setting-title">Spoken updates</div>
+                    <div className="setting-desc">Hear a British assistant report today’s remaining tasks after each completion. Works offline while the widget is visible.</div>
+                  </div>
+                  <div className="setting-control">
+                    <Toggle label="Spoken updates" checked={settings.widget.voice}
+                      onChange={(value) => void patch({ widgetVoice: value }, "widget-voice")} />
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div className="setting-text">
+                    <div className="setting-title">Four-hour reminder</div>
+                    <div className="setting-desc">With spoken updates on, hear one reminder after four hours without a completion if tasks are still due today.</div>
+                  </div>
+                  <div className="setting-control">
+                    <Toggle label="Four-hour reminder" checked={settings.widget.inactivity}
+                      onChange={(value) => void patch({ widgetInactivity: value }, "widget-inactivity")} />
+                  </div>
+                </div>
+              </>}
+              <div className="setting-row">
+                <div className="setting-text">
                   <div className="setting-title">Pin on top of other windows</div>
                 <div className="setting-desc">Keeps the widget above normal windows. Applies instantly.</div>
               </div>

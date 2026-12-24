@@ -78,6 +78,8 @@ export const api = {
   sampleStatus: () => invoke<number>("sample_status"),
 
   // Widget
+  jarvisStatus: () => invoke<void>("jarvis_status"),
+  jarvisListen: () => invoke<number>("jarvis_listen"),
   setWidgetVisible: (visible: boolean) => invoke<Settings>("set_widget_visible", { visible }),
   setWidgetMini: (mini: boolean) => invoke<Settings>("set_widget_mini", { mini }),
   showMainWindow: () => invoke<void>("show_main_window"),

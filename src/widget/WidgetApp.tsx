@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
+import { Jarvis } from "./Jarvis";
 import { BlackCat, type CatActions } from "./BlackCat";
 import { FlameIcon, Icon } from "../components/icons";
 import { Ring } from "../components/ui";
@@ -119,6 +120,9 @@ export function WidgetApp() {
   }
 
   if (settings.widget.mini) {
+    if (settings.widget.jarvis) {
+      return settings.widget.visible ? <Jarvis mini done={doneCount} total={scheduled} /> : null;
+    }
     if (settings.widget.cat) {
       return (
         <div className="cat-mini" data-tauri-drag-region>
@@ -172,7 +176,7 @@ export function WidgetApp() {
   }
 
   return (
-    <div className={settings.widget.cat ? "widget-shell cat-mode" : "widget-shell"}>
+    <div className={settings.widget.cat ? "widget-shell cat-mode" : settings.widget.jarvis ? "widget-shell jarvis-mode" : "widget-shell"}>
       {settings.widget.cat && settings.widget.visible && <BlackCat ref={cat} />}
       <div className={settings.widget.transparent ? "widget-card translucent" : "widget-card"}>
         <div className="widget-header" data-tauri-drag-region>
@@ -180,9 +184,19 @@ export function WidgetApp() {
             <Icon name="grip" size={14} strokeWidth={2.4} />
           </span>
           <span className="widget-title" data-tauri-drag-region>
-            Today
+            {settings.widget.jarvis ? "JARVIS" : "Today"}
           </span>
           <div className="widget-header-actions">
+            <button
+              type="button"
+              className={settings.widget.jarvis ? "widget-icon-btn active" : "widget-icon-btn"}
+              aria-label="JARVIS companion"
+              aria-pressed={settings.widget.jarvis}
+              title={settings.widget.jarvis ? "Switch to classic widget" : "Switch to JARVIS"}
+              onClick={() => void applySettings({ widgetJarvis: !settings.widget.jarvis })}
+            >
+              <Icon name="orbit" size={16} />
+            </button>
             <button
               type="button"
               className={settings.widget.cat ? "widget-icon-btn active" : "widget-icon-btn"}
@@ -234,7 +248,9 @@ export function WidgetApp() {
         </div>
 
         <div className="widget-body">
-          {settings.widget.cat ? (
+          {settings.widget.jarvis ? (
+            settings.widget.visible && <Jarvis done={doneCount} total={scheduled} />
+          ) : settings.widget.cat ? (
             <div className="cat-summary">
               <span><FlameIcon size={15} />{streak} day{streak === 1 ? "" : "s"}</span>
               <div className="cat-progress" aria-hidden="true">

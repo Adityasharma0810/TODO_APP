@@ -216,6 +216,21 @@ The desktop widget is a second frameless, transparent window (label `widget`):
   a slow blink and a nuzzle, or finish a task in the widget to see the kitten reach out with a paw.
   With reduced motion enabled, reactions appear without movement. In cat mini mode, drag the progress badge to move the cat and use the arrow
   to return to the checklist.
+- Select the **orbit** button beside the paw or **Settings → Floating widget → JARVIS companion**.
+  Click the amber sphere for today’s remaining count. The speaker toggles spoken feedback.
+  When the widget is visible, newly completed tasks from the checklist, main app and reminder
+  window trigger a spoken update. Rapid ticks produce a single report with the latest count.
+  The count includes scheduled habits and one-time tasks due today. Mini mode keeps the sphere,
+  count and expand control. Drag the count to move it.
+- With **Spoken updates** and **Four-hour reminder** enabled, outstanding work starts a timer.
+  After four hours without a completion, JARVIS reminds you once. A completion restarts the
+  timer. The timer survives a same-day restart and resets at local day rollover, when there
+  is no pending work or when you mute, hide or switch away. The app must be running to speak.
+- Press the mic to listen for one short English command. Try “status report”, “how many tasks
+  are left”, “tasks remaining”, “open tracker”, “show tasks”, “mini mode”, “mute voice” or
+  “unmute voice”. Listening stops after one match or about 6.5 seconds. Install Windows
+  English (US) speech recognition and allow desktop microphone access to use this feature.
+  The sphere and spoken updates work without a microphone.
 - **Pin** toggles always-on-top. **Mini mode** shrinks the classic widget to a compact 160×80 badge showing the streak and
   ring; click to expand. **Hide** closes the widget (it is only hidden, never destroyed). The expand button
   opens and focuses the main window.
@@ -545,3 +560,24 @@ todo_app/
 - The exe is unsigned (no code-signing certificate is configured), so SmartScreen may show the usual
   warning for newly downloaded unsigned binaries.
 - Windows x64 only; no macOS/Linux targets are configured.
+
+
+### Offline companion development
+
+![JARVIS widget](docs/screenshots/jarvis-widget.png)
+![JARVIS mini](docs/screenshots/jarvis-mini.png)
+
+The sphere is projected from rotating three-dimensional geometry. Its light follows the
+amplitude of the assistant’s output in 40 ms intervals. Windows reduced motion freezes the
+rotation. The original British voice uses speech generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+on CPU. Common totals use full sentences and larger counts use short number clips assembled
+locally. The Windows build embeds the speech bank and uses the in-process Windows recognizer
+for the listed commands. No Python, GPU, model downloads, LLM or cloud services are needed
+to run the tracker.
+
+Normal builds use the committed bank. To regenerate it, see [the renderer](scripts/render-jarvis.py).
+With the development dependencies installed, run `python scripts/render-jarvis.py`.
+Test recorded commands with `powershell -NoProfile -File scripts/verify-jarvis-speech.ps1`
+in an x64 Visual Studio developer shell. After a release build, close the tracker and run
+`node scripts/screens.mjs jarvis` to exercise a disposable profile. The test plays audio,
+simulates elapsed time in that profile and saves the screenshots above.

@@ -13,6 +13,9 @@ pub struct WidgetSettings {
     pub pinned: bool,
     pub mini: bool,
     pub cat: bool,
+    pub jarvis: bool,
+    pub voice: bool,
+    pub inactivity: bool,
     pub skip_taskbar: bool,
     pub transparent: bool,
     pub snap_corner: Option<String>,
@@ -29,6 +32,9 @@ impl Default for WidgetSettings {
             pinned: true,
             mini: false,
             cat: false,
+            jarvis: false,
+            voice: true,
+            inactivity: true,
             skip_taskbar: true,
             transparent: true,
             snap_corner: None,
@@ -113,6 +119,9 @@ pub struct SettingsPatch {
     pub widget_visible: Option<bool>,
     pub widget_pinned: Option<bool>,
     pub widget_cat: Option<bool>,
+    pub widget_jarvis: Option<bool>,
+    pub widget_voice: Option<bool>,
+    pub widget_inactivity: Option<bool>,
     pub widget_skip_taskbar: Option<bool>,
     pub widget_transparent: Option<bool>,
     /// "none" clears the always-snap corner; otherwise tl, tr, bl or br.
@@ -134,6 +143,9 @@ impl Settings {
             self.streak_threshold = 100;
         }
         self.freeze_days_per_month = self.freeze_days_per_month.min(31);
+        if self.widget.jarvis {
+            self.widget.cat = false;
+        }
         self.widget.snap_corner = self
             .widget
             .snap_corner
@@ -211,6 +223,18 @@ impl Settings {
         }
         if let Some(value) = patch.widget_cat {
             self.widget.cat = value;
+            if value {
+                self.widget.jarvis = false;
+            }
+        }
+        if let Some(value) = patch.widget_jarvis {
+            self.widget.jarvis = value;
+        }
+        if let Some(value) = patch.widget_voice {
+            self.widget.voice = value;
+        }
+        if let Some(value) = patch.widget_inactivity {
+            self.widget.inactivity = value;
         }
         if let Some(value) = patch.widget_transparent {
             self.widget.transparent = value;

@@ -385,8 +385,13 @@ pub fn set_task_completion(
     occurrence_date: Option<&str>,
     completed: bool,
     now_utc: &str,
-) -> Result<Task, AppError> {
+) -> Result<(Task, bool), AppError> {
     let task = get_task(conn, task_id)?;
+    let was_done = if task.recurrence.kind.is_recurring() {
+        task.completions.iter().any(|c| Some(c.occurrence_date.as_str()) == occurrence_date)
+    } else {
+        task.completed_at.is_some()
+    };
     if task.recurrence.kind.is_recurring() {
         let Some(raw_date) = occurrence_date else {
             return Err(AppError::validation(
@@ -423,7 +428,7 @@ pub fn set_task_completion(
             params![task_id, now_utc],
         )?;
     }
-    get_task(conn, task_id)
+    Ok((get_task(conn, task_id)?, completed && !was_done))
 }
 
 /// Replaces all occurrence completions for a task (used after editing a recurrence rule).
@@ -612,6 +617,36 @@ mod tests {
         TaskDraft::from_input(input, None, today)
             .expect("draft")
             .into_task(id.into(), 0, now_utc(), None, false, Vec::new())
+    }
+
+    #[test]
+    fn companion_counts_today_once_and_ignores_duplicate_ticks() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let db = open_checked(&temp.path().join("app.db")).expect("open");
+        let c = &db.conn;
+        let day = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
+        let mut one = sample_task("a", "Read", RecurrenceKind::None);
+        one.due_date = Some(day.to_string());
+        insert_task(c, &one).unwrap();
+        one.id = "b".into();
+        one.due_date = Some("2026-03-02".into());
+        insert_task(c, &one).unwrap();
+        insert_task(c, &sample_task("h", "Walk", RecurrenceKind::Daily)).unwrap();
+        let left = || crate::jarvis::remaining(c, day).unwrap();
+        let mark = |id, date: Option<&str>, done| {
+            set_task_completion(c, id, date, done, &now_utc()).unwrap().1
+        };
+        assert_eq!(left(), 2);
+        assert!(mark("h", Some("2026-03-02"), true));
+        assert_eq!(left(), 2);
+        assert!(mark("h", Some("2026-03-01"), true));
+        assert!(!mark("h", Some("2026-03-01"), true));
+        assert_eq!(left(), 1);
+        assert!(mark("a", None, true));
+        assert!(!mark("a", None, true));
+        assert_eq!(left(), 0);
+        assert!(!mark("a", None, false));
+        assert_eq!(left(), 1);
     }
 
     #[test]

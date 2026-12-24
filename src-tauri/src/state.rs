@@ -194,6 +194,8 @@ pub fn emit_tasks_changed(app: &AppHandle) {
 }
 
 pub fn emit_settings_changed(app: &AppHandle, settings: &Settings) {
+    crate::jarvis::settings_changed(settings);
+    crate::reminders::wake();
     if let Err(error) = app.emit(SETTINGS_CHANGED_EVENT, settings) {
         logger::warn(format!("Could not emit settings-changed: {error}"));
     }

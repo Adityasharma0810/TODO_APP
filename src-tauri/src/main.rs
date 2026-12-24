@@ -5,6 +5,7 @@ mod backup;
 mod commands;
 mod db;
 mod error;
+mod jarvis;
 mod legacy;
 mod logger;
 mod migrations;
@@ -142,6 +143,8 @@ fn main() {
             legacy::legacy,
             reminders::notices,
             reminders::answer,
+            jarvis::jarvis_status,
+            jarvis::jarvis_listen,
             commands::app::get_bootstrap_state,
             commands::app::initialize_data_folder,
             commands::app::retry_data_root,

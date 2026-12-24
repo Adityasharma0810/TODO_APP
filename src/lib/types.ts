@@ -68,6 +68,9 @@ export interface WidgetSettings {
   pinned: boolean;
   mini: boolean;
   cat: boolean;
+  jarvis: boolean;
+  voice: boolean;
+  inactivity: boolean;
   skipTaskbar: boolean;
   transparent: boolean;
   snapCorner: string | null;
@@ -110,6 +113,9 @@ export interface SettingsPatch {
   widgetVisible?: boolean;
   widgetPinned?: boolean;
   widgetCat?: boolean;
+  widgetJarvis?: boolean;
+  widgetVoice?: boolean;
+  widgetInactivity?: boolean;
   widgetSkipTaskbar?: boolean;
   widgetTransparent?: boolean;
   widgetSnapCorner?: string;

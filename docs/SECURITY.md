@@ -11,3 +11,18 @@ The optional import discovers the previous tracker using the APPDATA environment
 The portable executable writes a location pointer when needed. Setup may leave an owned temporary profile until next launch. The installer, WebView2, Windows security services, shell history and network or sync providers have their own behaviour. A filtered path snapshot cannot prove system-wide absence of writes or traffic.
 
 Use trusted JSON, CSV and database backups. Spreadsheet-sensitive CSV values are prefixed with an apostrophe. Use JSON to preserve exact text. Imports are capped at 64 MiB and backup verification at 1 GiB. Keep a separate backup. UNC roots use rollback journaling. Never open one database concurrently from multiple PCs or sync an open database.
+
+
+## JARVIS speech and microphone
+
+The optional widget plays speech from a bundled voice bank. It reports counts without
+reading task titles, notes or categories aloud. The four-hour check stores the local
+date, timer start, completion flag and delivered flag in the selected SQLite database.
+The widget receives a short caption and output volume samples to animate the sphere.
+
+Only the visible, expanded JARVIS widget can request recognition. Each microphone press
+starts a local, one-command Windows SAPI session with a fixed English grammar. The tracker
+does not send audio over the network or save microphone audio or transcripts. Recognition
+can read the count, show the tracker or list, switch to mini mode and change voice playback.
+It cannot edit tasks. Windows controls access to the device and manages its own speech
+components. Switching companions or hiding the widget cancels recognition.

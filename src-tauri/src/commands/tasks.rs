@@ -211,8 +211,14 @@ pub fn toggle_task_completion_impl(
         .as_mut()
         .ok_or_else(|| AppError::DataUnavailable("The task database is not open.".into()))?;
     let now = now_utc();
-    let task = db::set_task_completion(&database.conn, task_id, occurrence_date, completed, &now)?;
+    let (task, newly_done) = db::set_task_completion(&database.conn, task_id, occurrence_date, completed, &now)?;
+    let announce = newly_done && inner.settings.widget.jarvis;
     drop(inner);
+    if announce {
+        crate::jarvis::completed(app);
+    } else if !completed {
+        crate::jarvis::undo_completion();
+    }
     emit_tasks_changed(app);
     Ok(task)
 }

@@ -3,7 +3,7 @@ use crate::{
     error::AppError,
     paths,
     recurrence::occurs_on,
-    state::{emit_tasks_changed, AppState},
+    state::AppState,
     windows,
 };
 use chrono::{DateTime, Local, NaiveDateTime, TimeDelta, TimeZone};
@@ -202,6 +202,7 @@ pub fn start(app: AppHandle) {
                 }
                 boot = false;
             }
+            crate::jarvis::check_idle(&app);
             thread::park_timeout(Duration::from_secs(wait));
         }
     });
@@ -222,17 +223,7 @@ pub fn answer(app: AppHandle, key: String, action: String) -> Result<(), AppErro
         "open" => windows::show_main_window(&app),
         "dismiss" => {}
         "done" => {
-            app.state::<AppState>().with_db(|db| {
-                db::set_task_completion(
-                    &db.conn,
-                    &n.id,
-                    Some(&n.date),
-                    true,
-                    &crate::task_logic::now_utc(),
-                )?;
-                Ok(())
-            })?;
-            emit_tasks_changed(&app);
+            crate::commands::tasks::toggle_task_completion_impl(&app, &n.id, Some(&n.date), true)?;
         }
         "5" | "15" | "60" => {
             let mins = action

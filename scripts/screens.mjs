@@ -50,7 +50,7 @@ if(mode==='stress'){
  console.log('database bytes',fs.statSync(path.join(data,'app.db')).size);
 }
 const start=Date.now();
-const child=spawn(exe,["cat","ring-before","ring-after","before","after","reminder","stress","long","fixed","polish",...faults].includes(mode)?["--data-dir",data]:[],{env,stdio:"ignore"});
+const child=spawn(exe,["jarvis","cat","ring-before","ring-after","before","after","reminder","stress","long","fixed","polish",...faults].includes(mode)?["--data-dir",data]:[],{env,stdio:"ignore"});
 function kill(){if(child.exitCode===null)execFileSync("taskkill",["/F","/T","/PID",String(child.pid)],{windowsHide:true})}
 async function connect(){
  for(let i=0;i<100;i++){
@@ -80,7 +80,85 @@ try{
  const ipc=(cmd,args={})=>p.evaluate(([c,a])=>window.__TAURI_INTERNALS__.invoke(c,a),[cmd,args]);
  await p.waitForFunction(()=>document.body.innerText.length>100);
  console.log(mode,Date.now()-start,await ipc("get_bootstrap_state"));
- if(mode==="cat"){
+ if(mode==="jarvis"){
+  const w=await windowFor(browser,"widget");
+  const problems=[];
+  w.on("pageerror",e=>problems.push(e.message));
+  const prefs=patch=>ipc("update_settings",{patch});
+  await prefs({widgetPinned:false,widgetSnapCorner:"tl"});
+  const orb=w.getByRole("button",{name:"JARVIS companion"});
+  await orb.click();
+  const saved=()=>JSON.parse(fs.readFileSync(path.join(data,"settings.json"),"utf8")).widget;
+  await w.getByLabel("Speak today’s status").waitFor();
+  if(!saved().jarvis||saved().cat||!saved().voice)throw Error("Wrong companion settings");
+  for(const title of ["Finish the prototype","Review project notes","Take a walk","Read a chapter"]){
+   await w.getByLabel("Quick add a task for today").fill(title);
+   await w.getByRole("button",{name:"Add task",exact:true}).click();
+   await w.getByText(title,{exact:true}).waitFor();
+  }
+  await w.getByText("0 of 4 complete").waitFor();
+  await shot(w,"widget");
+  const count=await w.locator(".orb canvas").evaluate(canvas=>new Promise(resolve=>{
+    const context=canvas.getContext("2d"), seen=new Set(), start=performance.now();
+    function sample(){
+      const pixels=new Uint32Array(context.getImageData(0,0,canvas.width,canvas.height).data.buffer);
+      let hash=1;
+      for(let i=0;i<pixels.length;i+=23)hash=Math.imul(hash,31)^pixels[i];
+      seen.add(hash);
+      if(performance.now()-start>2000)resolve(seen.size);
+      else requestAnimationFrame(sample);
+    }
+    sample();
+  }));
+  console.log("Distinct frames in two seconds",count);
+  if(count<20)throw Error("Slow animation");
+  const caption=t=>w.locator(".jarvis-caption").filter({hasText:t}).waitFor({timeout:7500});
+  const wave=w.locator(".jarvis-wave");
+  await w.getByRole("checkbox",{name:"Mark Finish the prototype as done"}).click();
+  await caption("Task complete · 3 left");
+  await wave.waitFor();
+  await shot(w,"speaking");
+  await sleep(4100);
+  if(await w.getByText("Audio output unavailable").count())throw Error("Audio device failed");
+  await caption("1 of 4 complete");
+  console.log("Completion caption and playback passed");
+  const {DatabaseSync}=await import("node:sqlite");
+  const db=new DatabaseSync(path.join(data,"app.db"));
+  const timer=()=>db.prepare("SELECT * FROM jarvis_idle WHERE id=1").get();
+  try{
+   if(!timer()?.completed)throw Error("No inactivity timer");
+   db.exec("UPDATE jarvis_idle SET since=since-14400 WHERE id=1");
+   await prefs({widgetInactivity:true});
+   await caption("4 hours since progress · 3 left");
+   await wave.waitFor();
+   if(timer().fired!==1)throw Error("Reminder not saved");
+   console.log("Four-hour reminder fired and persisted");
+   await w.getByLabel("Mute voice",{exact:true}).click();
+   await caption("Voice muted");
+   if(saved().voice)throw Error("Mute did not persist");
+   await w.getByLabel("Show today’s status").click();
+   await caption("3 tasks left today, sir.");
+   if(await wave.count())throw Error("Spoke while muted");
+   const task=(await ipc("list_tasks")).find(t=>t.title==="Take a walk");
+   await ipc("toggle_task_completion",{taskId:task.id,occurrenceDate:null,completed:true});
+   await caption("Task complete · 2 left");
+   if(await wave.count())throw Error("Spoke while muted");
+   await w.getByLabel("Switch to mini widget").click();
+   await w.locator(".jarvis-mini").waitFor();
+   await shot(w,"mini");
+   await w.getByLabel("Expand widget").click();
+   await w.locator(".jarvis-controls").waitFor();
+   await w.getByLabel("Black cat companion").click();
+   await w.getByLabel("Pet the black cat").waitFor();
+   if(saved().jarvis||!saved().cat)throw Error("Cannot switch to cat");
+   await orb.click();
+   await w.getByLabel("Unmute voice").waitFor();
+   await orb.click();
+   await w.locator(".widget-ring").waitFor();
+   if(problems.length)throw Error(problems.join(", "));
+   console.log("PASS JARVIS, mini, main-window completion, mute, status, idle, cat and classic");
+  } finally { db.close(); }
+ }else if(mode==="cat"){
   const w=await windowFor(browser,"widget");
   const cat=w.getByRole("button",{name:"Pet the black cat"});
   const switcher=w.getByRole("button",{name:"Black cat companion"});
