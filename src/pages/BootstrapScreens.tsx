@@ -172,9 +172,9 @@ export function SetupScreen({ defaultRoot }: { defaultRoot: string }) {
         ) : null}
 
         <p className="onboard-note">
-          Tip for a zero-footprint setup: place the executable inside a folder you own and choose that
-          same folder — no pointer file is needed at all. If you choose a different folder, only a tiny{" "}
-          <code>data_location.json</code> is kept next to the app so it can find your data next time.
+          To reopen the portable app, run the same EXE again. Keep it in a permanent folder with
+          any <code>data_location.json</code> file beside it. If you already have saved tasks, choose
+          the folder containing <code>app.db</code>.
         </p>
       </div>
       {restarting ? <RestartOverlay message={restarting} /> : null}

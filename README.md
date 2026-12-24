@@ -117,9 +117,9 @@ Beside the executable, the only file the app will ever write is the tiny bootstr
 - **True portable default**: put `daily-consistency-tracker.exe` in a writable folder (USB stick, synced
   folder, etc.). On first run click **Use default (next to the app)** – the data root becomes
   `DCT_Data/` beside the exe. Nothing is written anywhere else.
-- **Zero extra files next to the exe**: place the exe *inside* the folder that should hold your data and
-  choose that folder (or pass `--data-dir <that folder>`). Delete `data_location.json` if it was created
-  earlier; the folder can be moved or copied as a whole.
+- **Reopen the portable app** by running the same EXE. Keep `data_location.json` beside it if you
+  chose a custom data folder, even when that folder contains the EXE itself. If the EXE is missing,
+  [restore the launcher and shortcuts](docs/TROUBLESHOOTING.md#restore-the-portable-launcher).
 - **Explicit folder**: pass `--data-dir D:\\SomeFolder` or set `DCT_DATA_DIR`; the app remembers nothing
   beside the exe and uses the folder directly. Shortcuts can embed this argument.
 
