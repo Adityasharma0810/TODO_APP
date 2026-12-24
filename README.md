@@ -1,13 +1,32 @@
 # Daily Consistency Tracker
 
-A Windows x64 task and habit tracker built with Tauri, React and SQLite. Start with [Quickstart](QUICKSTART.md). See [security and privacy](docs/SECURITY.md), [signing](docs/SIGNING.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+Plan today’s tasks, build recurring habits, and track your streaks on Windows. Keep a checklist on your desktop, switch to an animated black kitten, or let JARVIS read out what’s left. The app runs offline and saves your data in a folder you choose.
 
-Use the portable executable for a local, per-folder installation. The optional current-user NSIS installer creates a Start Menu shortcut and an uninstall registration. Keep personal data separate from the installation folder.
+## Download for Windows
 
-- Version: `1.0.0`
-- Identifier: `com.dailyconsistency.tracker`
-- Platform: Windows 10/11 x64 (WebView2 runtime required)
-- Runtime network access: **none** (strict CSP, no `fetch`, no remote assets, system fonts only)
+**Windows 10 or 11, x64** · [WebView2 required](#webview2-runtime) · [Release history](https://github.com/Adityasharma0810/TODO_APP/releases)
+
+The [Windows preview](https://github.com/Adityasharma0810/TODO_APP/releases/tag/windows-preview) includes all three widgets. GitHub Actions updates these downloads after a successful build of `main`.
+
+| Download | Best for |
+| --- | --- |
+| [Portable EXE](https://github.com/Adityasharma0810/TODO_APP/releases/download/windows-preview/daily-consistency-tracker.exe) | Run directly from a writable folder. Choose **Use default (next to the app)** to keep your data in `DCT_Data` beside the EXE. |
+| [Windows installer](https://github.com/Adityasharma0810/TODO_APP/releases/download/windows-preview/Daily.Consistency.Tracker_1.0.0_x64-setup.exe) | Install for your Windows account with a Start Menu shortcut and uninstaller. Choose a separate folder for your data. |
+
+To verify a download, compare the output of `Get-FileHash .\daily-consistency-tracker.exe -Algorithm SHA256` with the matching entry in [SHA256SUMS.txt](https://github.com/Adityasharma0810/TODO_APP/releases/download/windows-preview/SHA256SUMS.txt). For the installer, substitute its filename.
+
+[Quickstart](QUICKSTART.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security and privacy](docs/SECURITY.md) · [Code signing](docs/SIGNING.md)
+
+## Choose your widget
+
+| Classic | Black cat | JARVIS |
+| :---: | :---: | :---: |
+| ![Classic checklist with one of four tasks complete](docs/screenshots/widget-classic.png) | ![Black kitten perched above the same checklist](docs/screenshots/widget-kitten.png) | ![Amber JARVIS sphere reporting three tasks left](docs/screenshots/jarvis-speaking.png) |
+| See your streak and daily progress. | Click the kitten or check off a task to see it react. | Click the sphere for a spoken status report. |
+
+Use the **paw** or **orbit** in the widget header, or go to **Settings → Floating widget**. Select the active companion again to return to Classic.
+
+[Watch the JARVIS demo with sound (8 seconds, MP4)](docs/jarvis-demo.mp4) · [Voice commands and four-hour reminders](#jarvis-voice-controls)
 
 ---
 
@@ -20,11 +39,11 @@ Use the portable executable for a local, per-folder installation. The optional c
 5. [Backups, restore and logs](#backups-restore-and-logs)
 6. [Using the app](#using-the-app)
 7. [Streaks and analytics rules](#streaks-and-analytics-rules)
-8. [The widget, tray and single instance](#the-widget-tray-and-single-instance)
+8. [Widget](#widget) · [JARVIS voice controls](#jarvis-voice-controls) · [Tray and single instance](#tray-and-single-instance)
 9. [Import / export formats](#import--export-formats)
 10. [Keyboard shortcuts](#keyboard-shortcuts)
-11. [Building from source](#building-from-source)
-12. [WebView2 runtime](#webview2-runtime)
+11. [Building from source](#building-from-source) · [Offline companion development](#offline-companion-development)
+12. [WebView2 runtime](#webview2-runtime) · [Reminders and importing history](#reminders-and-importing-history)
 13. [Tests and verification scripts](#tests-and-verification-scripts)
 14. [CI workflow](#ci-workflow)
 15. [Project structure](#project-structure)
@@ -90,12 +109,12 @@ Beside the executable, the only file the app will ever write is the tiny bootstr
 `data_location.json`:
 
 ```json
-{ "dataDir": "D:\\My Drive\\DCT_Data" }
+{ "data_root": "D:\\My Drive\\DCT_Data" }
 ```
 
 ### Strictly portable / zero-footprint usage
 
-- **True portable default**: put `Daily Consistency Tracker.exe` in a writable folder (USB stick, synced
+- **True portable default**: put `daily-consistency-tracker.exe` in a writable folder (USB stick, synced
   folder, etc.). On first run click **Use default (next to the app)** – the data root becomes
   `DCT_Data/` beside the exe. Nothing is written anywhere else.
 - **Zero extra files next to the exe**: place the exe *inside* the folder that should hold your data and
@@ -207,41 +226,33 @@ the input; remaining text becomes the title.
 
 ### Widget
 
-The desktop widget is a second frameless, transparent window (label `widget`):
+Open **Settings → Floating widget → Show widget**. All three modes share today’s checklist and quick-add field. Checking a task here updates the main window, and changes in the main window appear here.
 
-- Shows the date, current streak flame, today's progress ring, today's task list with working checkboxes
-  and a quick-add box.
-- Select the **paw** in the header or **Settings → Floating widget → Black cat companion** to switch
-  between the classic widget and the black kitten. The choice is saved locally. Click the kitten for
-  a slow blink and a nuzzle, or finish a task in the widget to see the kitten reach out with a paw.
-  With reduced motion enabled, reactions appear without movement. In cat mini mode, drag the progress badge to move the cat and use the arrow
-  to return to the checklist.
-- Select the **orbit** button beside the paw or **Settings → Floating widget → JARVIS companion**.
-  Click the amber sphere for today’s remaining count. The speaker toggles spoken feedback.
-  When the widget is visible, newly completed tasks from the checklist, main app and reminder
-  window trigger a spoken update. Rapid ticks produce a single report with the latest count.
-  The count includes scheduled habits and one-time tasks due today. Mini mode keeps the sphere,
-  count and expand control. Drag the count to move it.
-- With **Spoken updates** and **Four-hour reminder** enabled, outstanding work starts a timer.
-  After four hours without a completion, JARVIS reminds you once. A completion restarts the
-  timer. The timer survives a same-day restart and resets at local day rollover, when there
-  is no pending work or when you mute, hide or switch away. The app must be running to speak.
-- Press the mic to listen for one short English command. Try “status report”, “how many tasks
-  are left”, “tasks remaining”, “open tracker”, “show tasks”, “mini mode”, “mute voice” or
-  “unmute voice”. Listening stops after one match or about 6.5 seconds. Install Windows
-  English (US) speech recognition and allow desktop microphone access to use this feature.
-  The sphere and spoken updates work without a microphone.
-- **Pin** toggles always-on-top. **Mini mode** shrinks the classic widget to a compact 160×80 badge showing the streak and
-  ring; click to expand. **Hide** closes the widget (it is only hidden, never destroyed). The expand button
-  opens and focuses the main window.
-- Drag the header to move it. Sizes are limited to 220×120 – 480×700 in full mode (160×80 in mini mode).
-- **Corner snap**: by default it snaps within 24 px of monitor work-area edges and snaps to the nearest
-  corner when released near one. Settings → Widget → "Always snap to corner" can force a corner (top-left,
-  top-right, bottom-left, bottom-right) on every move. Restored positions are clamped to the visible
-  work area, so unplugging a monitor never loses the widget.
-- Position, size, pin, mini mode and visibility are persisted in `settings.json` under `widget`.
-- Changes in the main window (tasks, completion, settings) are pushed to the widget in real time through
-  Tauri events (`tasks-changed`, `settings-changed`) and vice versa.
+- **Classic** shows today’s date, streak and completion ring.
+- **Black cat** adds an animated kitten above your list. Click it for a blink and nuzzle. Finish a task in the widget to see it reach out with a paw.
+- **JARVIS** shows a rotating amber sphere and the remaining count for today’s one-time tasks and scheduled habits. The light pulses with the voice. Windows reduced motion pauses the rotation and shows the cat’s reactions as still poses.
+
+Drag the header to move the widget. **Pin** keeps it above other windows. **Mini mode** shrinks it to 160 × 80 pixels. Drag the kitten’s badge or the JARVIS count to move a mini companion. Use the arrow to return to the checklist. Closing the widget hides it. The tray menu can bring it back.
+
+The widget snaps near screen edges and corners. Choose a fixed corner under **Settings → Floating widget → Snap corner**. Its position, full size and selected mode are saved in `settings.json`. If you disconnect a monitor, the widget moves back into the available work area.
+
+### JARVIS voice controls
+
+Select the **orbit** and click the sphere to hear today’s count. With **Spoken updates** on and the widget visible, a completion in the widget, main window or reminder window triggers a short report. If you tick several tasks in quick succession, JARVIS reads the latest count. The speaker button mutes the voice while keeping captions available.
+
+**Four-hour reminder** gives one spoken reminder when work is still due today and four hours have passed without a completion. Completing a task starts a new interval. The timer survives a same-day restart and resets when the day changes, the list clears, or you mute, hide or switch away from JARVIS. Keep the tracker open or running in the tray.
+
+Press the **microphone** for one command. Listening stops after a match or about 6.5 seconds. This requires Windows English (US) speech recognition and desktop microphone access. Spoken reports work without a microphone.
+
+| Say | Result |
+| --- | --- |
+| “Status report”, “How many tasks are left” or “Tasks remaining” | Get today’s remaining count. |
+| “Open tracker” | Bring the main window forward. |
+| “Show tasks” | Scroll to the widget checklist. |
+| “Mini mode” | Switch to the compact widget. |
+| “Mute voice” or “Unmute voice” | Turn spoken feedback off or on. |
+
+Speech runs locally on the CPU. The tracker reads counts, keeps task titles private, and saves no microphone audio or transcripts. See [how offline speech works](#offline-companion-development).
 
 ### Tray and single instance
 
@@ -271,8 +282,7 @@ The desktop widget is a second frameless, transparent window (label `widget`):
 - Sample data: load or remove.
 - Streaks: daily threshold (100 % / 75 % / 50 % / any 1 task), zero-task days break the streak or stay
   neutral, freeze days per month.
-- Widget: show/hide, pin, skip taskbar, transparent background (applies immediately), always-snap
-  corner, mini mode toggle.
+- In **Floating widget**, choose a companion, set speech and reminder preferences, and adjust pinning, taskbar visibility, transparency and corner snapping.
 - Keyboard shortcuts reference and an About section (version, data folder, open logs).
 
 ---
@@ -310,8 +320,7 @@ camelCase JSON report (so the frontend does no number crunching).
 - **Date range**: 7 / 30 / 90 / 365 days, All time, or a custom `from`–`to` range; the choice applies to
   every chart, the heatmap and the habit table.
 
-The Rust test suite has 28 dedicated streak tests (covering every rule above, including timezone/DST and
-midnight rollover) plus recurrence and analytics tests; 76 tests in total.
+The Rust test suite covers streak thresholds, freeze days, daylight saving time, midnight rollover, recurrence and analytics.
 
 ---
 
@@ -391,6 +400,23 @@ it anywhere and run it. The NSIS installer installs per-user (`installMode: curr
 
 Release profile: `lto = true`, `codegen-units = 1`, `opt-level = "s"`, `panic = "abort"`, `strip = true`.
 
+### Offline companion development
+
+The sphere is projected from rotating three-dimensional geometry. Its light follows the
+amplitude of the assistant’s output in 40 ms intervals. Windows reduced motion freezes the
+rotation. The original British voice uses speech generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+on CPU. Common totals use full sentences and larger counts use short number clips assembled
+locally. The Windows build embeds the speech bank and uses the in-process Windows recognizer
+for the listed commands. No Python, GPU, model downloads, LLM or cloud services are needed
+to run the tracker.
+
+Normal builds use the committed bank. To regenerate it, see [the renderer](scripts/render-jarvis.py).
+With the development dependencies installed, run `python scripts/render-jarvis.py`.
+Test recorded commands with `powershell -NoProfile -File scripts/verify-jarvis-speech.ps1`
+in an x64 Visual Studio developer shell. After a release build, close the tracker and run
+`node scripts/screens.mjs jarvis` to exercise a disposable profile. The test plays audio,
+simulates elapsed time in that profile and saves screenshots in `docs/screenshots/`.
+
 ### Keeping npm / Cargo caches inside the project (optional)
 
 If you want every download and cache to stay in a folder (for example on a restricted machine), set:
@@ -458,26 +484,17 @@ pwsh -File scripts/verify-portable.ps1
 sample data round trip, analytics, backup, JSON/CSV export, JSON import, external-export flagging,
 settings round trip and folder layout.
 
-The Rust suite contains **76 tests**: streak engine (28 tests: thresholds, freeze days, zero-task days,
-time zones/DST, midnight rollover, current/longest streak, monthly freeze reset), recurrence rules,
-timezone helpers, database/migrations, atomic settings, path resolution, backup, transfer and window
-geometry (snapping/clamping).
+Rust tests cover streaks, recurrence, migrations, backup, window positioning, JARVIS counts and inactivity timing. The legacy snapshot test requires the previous tracker’s database. Playwright checks the desktop layouts, accessibility, companion switching and reduced motion. For the native speech probe and widget demo, see [offline companion development](#offline-companion-development).
 
 ---
 
 ## CI workflow
 
-[Windows preview](https://github.com/Adityasharma0810/TODO_APP/releases/tag/windows-preview) tracks successful main builds. Each push to main runs Release Windows and refreshes the portable EXE, NSIS setup EXE and SHA256SUMS.txt in this single prerelease. Push a tag such as `v1.0.0` for a separate versioned release. To rebuild manually, choose Actions → Release Windows → Run workflow and select main or a version tag.
+A push to `main` starts [Release Windows](https://github.com/Adityasharma0810/TODO_APP/actions/workflows/release.yml). The [Windows build](.github/workflows/build-windows.yml) runs dependency audits, lint, portability checks, frontend and Rust tests, and Playwright on Edge. It builds and checks both x64 executables on a Windows runner.
 
-Release Windows calls `.github/workflows/build-windows.yml` on `windows-latest`. Pull requests and manual Build Windows runs only test and upload workflow artifacts.
+After a successful build, [the release workflow](.github/workflows/release.yml) publishes the portable EXE, NSIS installer and SHA-256 checksums to [Windows preview](https://github.com/Adityasharma0810/TODO_APP/releases/tag/windows-preview). The release notes identify the source commit. A `v*` version tag publishes a separate versioned release. Pull requests run the build checks and upload artifacts without publishing a release.
 
-1. Checkout; Node.js 22 with npm cache; stable Rust with clippy; `Swatinem/rust-cache` for `src-tauri/target`.
-2. `npm ci`, `npm run lint`, `scripts/check-forbidden-apis.ps1`, `npm run build`.
-3. `cargo test --locked`, `cargo clippy --all-targets --locked -- -D warnings`.
-4. `npm run tauri build` to produce the portable exe and the NSIS installer.
-5. `scripts/verify-portable.ps1` against the freshly built release exe.
-6. Uploads two artifacts: `daily-consistency-tracker-portable-windows-x64` (the exe) and
-   `daily-consistency-tracker-setup-windows-x64` (the NSIS installer).
+To rebuild manually, open **Actions → Release Windows → Run workflow** and select `main` or a version tag.
 
 ---
 
@@ -485,7 +502,7 @@ Release Windows calls `.github/workflows/build-windows.yml` on `windows-latest`.
 
 ```
 todo_app/
-  .github/workflows/build-windows.yml    CI pipeline
+  .github/workflows/                     Windows build and release workflows
   scripts/
     check-forbidden-apis.ps1             guard-rail grep checks
     verify-portable.ps1                  runs the release exe in smoke mode and audits footprint
@@ -496,11 +513,14 @@ todo_app/
     components/                          AppShell, TaskRow, TaskEditor, QuickAddBar, Feedback, ShortcutsModal, ui, icons
     pages/                               TaskListView + Today/Upcoming/Overdue/All/Completed/Category,
                                          AnalyticsPage (+ Heatmap), SettingsPage, BootstrapScreens
-    widget/WidgetApp.tsx                 desktop widget UI (full + mini)
+    widget/                              Classic, black kitten and JARVIS views, 3D projection and animation
     styles/                              tokens.css, base.css, app.css, pages.css, widget.css
   src-tauri/                             Rust backend (Tauri v2)
     Cargo.toml, tauri.conf.json, capabilities/default.json, icons/
+    speech.cpp                           offline Windows speech recognition and audio playback
+    voice/assistant.pcm                  bundled voice clips
     src/
+      jarvis.rs                          spoken counts, voice commands and inactivity timer
       main.rs                            plugin + command registration, startup, tray, events
       paths.rs                           data-root resolution, layout, atomic writes, checksums
       state.rs                           startup modes (Setup/Missing/Corrupt/Ready), relaunch, data-folder init
@@ -560,24 +580,3 @@ todo_app/
 - The exe is unsigned (no code-signing certificate is configured), so SmartScreen may show the usual
   warning for newly downloaded unsigned binaries.
 - Windows x64 only; no macOS/Linux targets are configured.
-
-
-### Offline companion development
-
-![JARVIS widget](docs/screenshots/jarvis-widget.png)
-![JARVIS mini](docs/screenshots/jarvis-mini.png)
-
-The sphere is projected from rotating three-dimensional geometry. Its light follows the
-amplitude of the assistant’s output in 40 ms intervals. Windows reduced motion freezes the
-rotation. The original British voice uses speech generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
-on CPU. Common totals use full sentences and larger counts use short number clips assembled
-locally. The Windows build embeds the speech bank and uses the in-process Windows recognizer
-for the listed commands. No Python, GPU, model downloads, LLM or cloud services are needed
-to run the tracker.
-
-Normal builds use the committed bank. To regenerate it, see [the renderer](scripts/render-jarvis.py).
-With the development dependencies installed, run `python scripts/render-jarvis.py`.
-Test recorded commands with `powershell -NoProfile -File scripts/verify-jarvis-speech.ps1`
-in an x64 Visual Studio developer shell. After a release build, close the tracker and run
-`node scripts/screens.mjs jarvis` to exercise a disposable profile. The test plays audio,
-simulates elapsed time in that profile and saves the screenshots above.
